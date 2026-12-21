@@ -1,0 +1,67 @@
+// Seleção editorial de produtos. Cada registro contém categoria, ilustração e nome.
+// 0 limpeza, 1 sérum, 2 hidratação, 3 FPS, 4/5/6 corpo, 7 outros, 8 tônico, 9 olhos, 10 máscara.
+const catalogGroups=['Brasil','Coreia do Sul','Outros países']
+const brands=[
+{
+'Principia':['00Gel de Limpeza GL-01','00Gel de Limpeza GL-02','00Gel de Limpeza GL-03','11Sérum NC-10 Niacinamida + Zinco PCA','11Sérum AH-2 Ácidos Hialurônicos + B5','11Sérum MIX-01','11Sérum MIX-02','11Sérum VC-10 Vitamina C','11Sérum AM-10 Ácido Mandélico','11Sérum AL-7 Ácido Lático','24Creme Hidratante CH-01','24Gel Hidratante GH-01','33Protetor Solar PS-01 FPS 60','33Protetor Solar PS-02 FPS 60','58Loção Hidratante LH-01 Ureia'],
+'Sallve':['04Limpador Facial','11Vitamina C Antioxidante Hidratante','33Vitamina C FPS 30 Antioxidante Hidratante','24Hidratante Reparador','24Hidratante Firmador','33Protetor Solar Toque Seco FPS 50'],
+'Creamy':['00Limpador Facial Glicerinado','00Gel de Limpeza PCA Zinco + Centella Asiática','24Calming Cream','11Sérum Antioxidante Vitamina C','33Protetor Solar FPS 60 Watery Lotion'],
+'Natura':['11Chronos Derma Sérum Intensivo Preenchedor Hidratante','11Chronos Derma Sérum Intensivo Antioxidante','11Chronos Derma Sérum Intensivo Redutor de Oleosidade','22Chronos Derma Hidratante Acqua Renovador','58Tododia Creme Corporal Macadâmia','58Tododia Creme Corporal Algodão','58Tododia Creme Corporal Ameixa e Flor de Baunilha'],
+'O Boticário':['04Botik Gel de Limpeza Micelar Ácido Mandélico + Salicílico','04Botik Gel de Limpeza Antioxidante Vitamina C','04Botik Gel de Limpeza Suave Cica Pantenol e Ceramidas','11Botik Sérum de Alta Potência Vitamina C 10%','58Nativa SPA Loção Hidratante Ameixa','58Nativa SPA Loção Nutritiva Ameixa Negra','58Nativa SPA Loção Corporal Quinoa FPS 15'],
+'Simple Organic':['11Ultra Sérum Niacinamida','11Milk Serum PDRN','24Hidratante Multifuncional','24Hidratante Facial Calmante Multirreparador','24Hidratante Facial Antioleosidade','58Loção Hidratante Corporal','58Creme Hidratante Corporal'],
+'Océane':['04Facial Cleansing Gel com Ginseng','04Purifying Cleansing Gel','26Hydrating Face Mist','22Cica Day Cream'],
+'Beyoung':['06Água Micelar Hidratante','11Sérum Facial Booster GHK-Cu','11Exolift Sérum GHK-Cu com Peptídeos de Cobre','00Gel de Limpeza Facial Suave','11Sérum Facial Retinol + Niacinamida','33Stick Bastão Protetor com Cor FPS 80'],
+'ADCOS':['33Shield Protection FPS 70 Fluid','33Protetor Solar Bastão FPS 80 Incolor','33Filtro Solar FPS 30 Fluid'],
+'Dermage':['33Photoage Water Gold FPS 50','33Photoage Water FPS 50','33Photoage Mineral Fluido','33Photoage Mineral Mousse','63Photoage Corpo FPS 50'],
+'Eudora':['11Niina Skin Hidramake Drops','11Neo Dermo Sérum Antioxidante Active Pro Collection','11Neo Dermo Sérum Active Pro Bio Colágeno','33Niina Skin Protetor Solar Antioleosidade FPS 70','24Niina Skin Hidratante Matificante Antioleosidade','25Niina Skin Creme Overnight'],
+'Needs':['00Gel de Limpeza Facial Controle de Oleosidade','22Hidratante em Gel Controle de Oleosidade com Centella Asiática','33Protetor Solar Facial Controle de Oleosidade FPS 70'],
+'Hidramais':['58Loção Hidratante Ceramais','58Loção Milk+ Aveia','58Loção Ameixa Dourada','58Loção Colágeno','58Loção Cereja e Avelã','58Loção Flor de Laranjeira'],
+'Granado':['40Sabonete Líquido Tradicional','40Sabonete Líquido de Glicerina Amêndoa','40Sabonete Líquido de Glicerina Castanha','40Sabonete Líquido de Glicerina Hortelã','40Sabonete Líquido de Glicerina Calêndula'],
+'Zencial':['74Stick GHK-Cu Envy Skin','11Sérum Facial GHK-Cu','11Sérum Facial PDRN','11Sérum Ácido Hialurônico'],
+'Skala':['58Loção Hidratante Frescor Natural','58Loção Hidratante Love Intense','58Loção Hidratante Camomila','58Loção Hidratante Aveia']
+},
+{
+'Beauty of Joseon':['33Relief Sun Rice + Probiotics SPF50+','33Relief Sun Aqua-fresh Rice + B5','11Glow Serum Propolis + Niacinamide','11Glow Deep Serum Rice + Alpha-Arbutin','22Dynasty Cream','04Green Plum Refreshing Cleanser','07Ginseng Cleansing Oil','86Glow Replenishing Rice Milk','94Revive Eye Serum Ginseng + Retinal','02Radiance Cleansing Balm'],
+'COSRX':['04Low pH Good Morning Gel Cleanser','04Advanced Snail Mucin Gel Cleanser','16Advanced Snail 96 Mucin Power Essence','22Advanced Snail 92 All In One Cream','86Full Fit Propolis Synergy Toner'],
+'Anua':['86Heartleaf 77 Soothing Toner','07Heartleaf Pore Control Cleansing Oil','04Heartleaf Quercetinol Pore Deep Cleansing Foam','11Peach 70 Niacinamide Serum','11Niacinamide 10 TXA 4 Serum'],
+'SKIN1004':['11Madagascar Centella Ampoule','04Madagascar Centella Ampoule Foam','07Madagascar Centella Light Cleansing Oil','33Hyalu-Cica Water-Fit Sun Serum','11Tone Brightening Capsule Ampoule','11Retinol 0.2 Boosting Shot Ampoule'],
+'Torriden':['11DIVE-IN Low Molecular Hyaluronic Acid Serum','86DIVE-IN Low Molecular Hyaluronic Acid Intensive Toner','22DIVE-IN Intensive Cream'],
+'Round Lab':['04Birch Moisturizing Cleanser','22Birch Moisturizing Cream','33Birch Moisturizing Sun Stick SPF 50','04'+'1025 Dokdo Cleanser','86'+'1025 Dokdo Toner','22'+'1025 Dokdo Cream'],
+'Laneige':['a5Water Sleeping Mask','a5Cica Sleeping Mask','86Cream Skin Toner & Moisturizer','22Water Bank Cream Moisturizer','04Water Bank Gentle Gel Cleanser','11Water Bank Blue Hyaluronic Serum','72Lip Sleeping Mask'],
+'Medicube':['82Zero Pore Pads 2.0','82Zero Pore Madecassoside Pads Mild','22PDRN Pink Collagen Capsule Cream','22Collagen Niacinamide Jelly Cream','a4Collagen Night Wrapping Mask','a2PDRN Pink Collagen Jelly Gel Mask'],
+'Dr.Jart+':['24Ceramidin Skin Barrier Moisturizing Cream','86Ceramidin Skin Barrier Serum Toner','24Cicapair Sensitive Skin Moisturizer for Redness','11Cicapair Sensitive Skin Serum'],
+'Innisfree':['22Green Tea Hyaluronic Cream','22Green Tea Panthenol Gel Cream','22Green Tea Ceramide Plump Cream','a5Super Volcanic Pore Clay Mask'],
+'Isntree':['33Hyaluronic Acid Watery Sun Gel','86Green Tea Fresh Toner','24Hyaluronic Acid Aqua Gel Cream'],
+'mixsoon':['16Bean Essence','82Bean Toner Pad','11Soybean Milk Serum','86Centella Toner','11Premium Centella Serum','22Premium Centella Cream'],
+'AXIS-Y':['11Dark Spot Correcting Glow Serum','24TXA 2.5% Intensive Brightening Cream','94Vegan Collagen Eye Serum'],
+'Purito SEOUL':['11Wonder Releaf Centella Serum','11Wonder Releaf Centella Serum Unscented','24Wonder Releaf Centella Cream','24Wonder Releaf Centella Cream Unscented'],
+'Some By Mi':['86AHA BHA PHA 30 Days Miracle Toner','11AHA BHA PHA 30 Days Miracle Serum','86Snail Truecica Miracle Repair Toner','86Yuja Niacin 30 Days Miracle Brightening Toner']
+},
+{
+'CeraVe':['00Gel de Limpeza Facial','00Loção de Limpeza Facial','24Hidratante Facial','33Hidratante Facial FPS 50','58Loção Hidratante','52Creme Hidratante','00Acne Control Cleanser','11Resurfacing Retinol Serum'],
+'La Roche-Posay':['00Effaclar Gel de Limpeza Concentrado','11Effaclar Sérum Ultra Concentrado','04Cicaplast Gel Lavant B5+','24Cicaplast Baume B5+','33Anthelios Airlicium FPS 80','33Anthelios XL-Protect Face FPS 30'],
+'Vichy':['11Minéral 89 Booster','22Minéral 89 Sorbet Gel Matte','33Capital Soleil UV Aqua','33Capital Soleil UV Clear FPS 60','33Capital Soleil Hydra-Matte FPS 50'],
+'Avène':['00Cleanance Gel de Limpeza Purificante','06Cleanance Água Micelar','22Cleanance Aqua-Gel','24Cicalfate+ Creme Reparador Protetor'],
+'Cetaphil':['00Loção de Limpeza','58Loção Hidratante','24Loção Hidratante Facial','58Loção Hidratante Advanced Moisturizer','52Creme Hidratante'],
+'Neutrogena':['00Hydro Boost Gel Hidratante de Limpeza','11Hydro Boost Sérum Hidratante','11Hydro Boost Sérum Antimarcas','22Hydro Boost Water Gel','06Hydro Boost Água Micelar Demaquilante','58Norwegian Hidratante Corporal Intensivo sem Fragrância','58Norwegian Hidratante Corporal Intensivo com Fragrância'],
+'NIVEA':['58Loção Soft Milk','22Soft Creme Hidratante','25Creme Hidratante Lata Azul'],
+'Eucerin':['11Anti-Pigment Sérum Ultraleve','11Anti-Pigment Dual Sérum','33Sun Oil Control Gel Creme FPS 60','33Sun Hydro Fluid FPS 60'],
+'Bioderma':['00Sensibio Gel Moussant','00Sébium Gel Moussant','04Sébium Gel Moussant Actif','58Atoderm Intensive Baume','58Atoderm Intensive Gel-Creme'],
+'The Ordinary':['11Niacinamide 10% + Zinc 1%','11Hyaluronic Acid 2% + B5','11Multi-Peptide + Copper Peptides 1%','11Multi-Peptide + HA Serum','86Glycolic Acid 7% Exfoliating Toner','91Caffeine Solution 5% + EGCG','91Multi-Peptide Eye Serum','04Glucoside Foaming Cleanser','24Natural Moisturizing Factors + HA','74Azelaic Acid Suspension 10%'],
+'L’Oréal Paris':['04Revitalift Hialurônico Gel de Limpeza Hidratante','11Revitalift Hialurônico Sérum Facial Preenchedor','04Revitalift Pro-Retinol Gel de Limpeza Suavizante'],
+'Garnier':['06Água Micelar Antioleosidade Vitamina C','33Uniform & Matte FPS 30','00Uniform & Matte Sabonete Líquido Vitamina C','11Uniform & Matte Sérum Antimarcas Vitamina C'],
+'Clinique':['22Moisture Surge 100H','28Dramatically Different Moisturizing Gel','00All About Clean Sabonete Líquido Facial','02Take The Day Off Cleansing Balm'],
+'Kiehl’s':['22Ultra Facial Cream','24Ultra Facial Advanced Repair Barrier Cream','04Ultra Facial Cleanser'],
+'Hada Labo':['07Gokujyun Cleansing Oil','86Gokujyun Lotion','86Shirojyun Premium Lotion','26Shirojyun Premium Milk'],
+'Bioré':['33UV Aqua Rich Watery Essence','33UV Perfect Milk','33UV Kids Pure Milk'],
+'SkinCeuticals':['17C E Ferulic','11Hydrating B5','17Silymarin CF','11H.A. Intensifier Multi-Glycan','17Blemish + Age Defense'],
+'Shiseido':['11Ultimune Power Infusing Concentrate','91Ultimune Power Infusing Eye Concentrate','22WASO Shikulime Mega Hydrating Moisturizer'],
+'Paula’s Choice':['76Skin Perfecting 2% BHA Liquid Exfoliant','74Skin Perfecting 2% BHA Gel Exfoliant','74Skin Perfecting 25% AHA + 2% BHA Exfoliant Peel'],
+'Estée Lauder':['17Advanced Night Repair Sérum Reparador','25Revitalizing Supreme+ Creme Noturno'],
+'Weleda':['24Skin Food Clássico','24Skin Food Light','22Skin Food Creme Facial Dia'],
+'ISDIN':['33Fusion Water Magic','33Fusion Water Magic Repair FPS 50','33Fusion Fluid Mineral FPS 50','58Ureadin 10 Loção Hidratação Intensa'],
+'Dove':['40Sabonete Líquido Pele Sensível','40Sabonete Líquido Nutrição Profunda','40Sabonete Líquido Karité e Baunilha'],
+'Glow Recipe':['11Watermelon Glow Niacinamide Dew Drops','86Watermelon Glow PHA + BHA Pore-Tight Toner','22Plum Plump Hyaluronic Cream'],
+'Fenty Skin':['86Fat Water','33Hydra Vizor Huez FPS 30 Mineral']
+}]
+
