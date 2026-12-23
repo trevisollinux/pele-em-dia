@@ -59,6 +59,6 @@ As marcas sem loja legível usam `data/curated.json`. As ilustrações são repr
 
 ## Hospedagem
 
-O site é publicado no GitHub Pages em <https://trevisollinux.github.io/pele-em-dia/>. A cada push na `main`, o workflow `.github/workflows/pages.yml` publica o conteúdo de `public/`.
+O app fica em <https://pele.lombada.app/>. A cada push na `main`, o GitHub Actions testa e publica a imagem ARM64 em `ghcr.io/trevisollinux/pele-em-dia:<commit>`, e a troca de versão no servidor é manual. Uma cópia sem login continua em <https://trevisollinux.github.io/pele-em-dia/>.
 
 Ao mudar de endereço, atualize as tags `og:url` e `og:image` em `public/index.html`.
