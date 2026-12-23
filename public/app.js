@@ -61,21 +61,23 @@ function home(){
  return `<section class="hero ${used?'compact':''}"><div class="copy"><h1>Minha rotina ${heart}</h1><p>Um momento só seu, todos os dias.</p>
  <button class="primary" data-act="quiz">${ic('sliders',19)}<span>Personalizar<span class="wide"> rotina</span></span></button></div><img class="art" alt="Frascos de skincare entre margaridas e flores vermelhas" src="ritual.webp"></section>
  ${calendar()}${streakCard()}<div class="grid">${period(0)}${period(1)}</div>
- <section class="note between"><div><h3>Como está sua pele?</h3><p>${log?esc(logSummary(log).slice(0,90)):'Anote como sua pele se comportou nesse dia.'}</p></div><button class="secondary" data-act="diary">${ic('book',19)}${log?'Ver registro':'Escrever no diário'}</button></section>`
+ <section class="note between"><div><h3>Como foi seu dia?</h3><p>${log?esc(logSummary(log).slice(0,90)):'Registre como estão sua pele e seu cabelo.'}</p></div><button class="secondary" data-act="diary">${ic('book',19)}${log?'Ver registro':'Escrever no diário'}</button></section>`
 }
 function shelf(){
  let items=state.products.filter(p=>filter==='Todos'||p.area===filter)
- return `<div class="heading"><div><h1>Prateleira ${heart}</h1><p class="help">Seus produtos de rosto e corpo em um só lugar.</p></div><button data-act="new" class="primary">${ic('plus')}Adicionar produto</button></div>
- <div class="chips">${['Todos','Rosto','Corpo'].map(f=>`<button data-act="filter" data-f="${f}" class="chip ${f===filter?'selected':''}" aria-pressed="${filter===f}">${f}</button>`).join('')}</div>
+ return `<div class="heading"><div><h1>Prateleira ${heart}</h1><p class="help">Seus produtos de rosto, corpo e cabelo em um só lugar.</p></div><button data-act="new" class="primary">${ic('plus')}Adicionar produto</button></div>
+ <div class="chips">${['Todos','Rosto','Corpo','Cabelo'].map(f=>`<button data-act="filter" data-f="${f}" class="chip ${f===filter?'selected':''}" aria-pressed="${filter===f}">${f}</button>`).join('')}</div>
  <div class="shelf">${items.map(p=>`<button class="card" data-act="detail" data-id="${p.id}">${pic(p.img)}<span class="rowText"><strong>${esc(displayName(p))}</strong><small>${esc(p.step)} · ${p.area}</small>${expiryTag(p)}</span></button>`).join('')}</div>${items.length?'':'<p class="empty">Nenhum produto por aqui. Adicione o primeiro à prateleira.</p>'}`
 }
 const feelings=['Confortável','Hidratada','Ressecada','Oleosa','Com espinhas','Sensível','Irritada','Outro']
-const logSummary=l=>[l.feelBody&&l.feel?'Rosto: '+l.feel.toLowerCase():l.feel,l.feelBody&&'Corpo: '+l.feelBody.toLowerCase(),l.text].filter(Boolean).join(' · ')
-function feelField(name,label,value){return `<label for="${name}">${label}</label><select id="${name}" name="${name}"><option value="">Selecione uma opção</option>${feelings.map(f=>`<option ${value===f?'selected':''}>${f}</option>`).join('')}</select>`}
+const logSummary=l=>[l.feelBody&&l.feel?'Rosto: '+l.feel.toLowerCase():l.feel,l.feelBody&&'Corpo: '+l.feelBody.toLowerCase(),l.feelHair&&'Cabelo: '+l.feelHair.toLowerCase(),l.text].filter(Boolean).join(' · ')
+function feelField(name,label,value,options=feelings){return `<label for="${name}">${label}</label><select id="${name}" name="${name}"><option value="">Selecione uma opção</option>${options.map(f=>`<option ${value===f?'selected':''}>${f}</option>`).join('')}</select>`}
 function diary(){
- const area=state.profile?.area,log=state.diary[day]||{},both=area===2||!!log.feelBody,logs=Object.entries(state.diary).sort(([a],[b])=>b.localeCompare(a))
- return `<div class="heading"><div><h1>Meu diário ${heart}</h1><p class="help">Acompanhe as mudanças da sua pele ao longo do tempo.</p></div></div>${calendar()}
- <div class="grid"><form class="entry card" id="journal"><h2>${showDate(day)}</h2>${feelField('feel',both?'Como está a pele do rosto?':'Como está sua pele?',log.feel)}${both?feelField('feelBody','E a pele do corpo?',log.feelBody):''}
+ const area=state.profile?.area,log=state.diary[day]||{},both=(hasFace(area)&&hasBody(area))||!!log.feelBody,logs=Object.entries(state.diary).sort(([a],[b])=>b.localeCompare(a))
+ return `<div class="heading"><div><h1>Meu diário ${heart}</h1><p class="help">Acompanhe as mudanças da pele e do cabelo ao longo do tempo.</p></div></div>${calendar()}
+ <div class="grid"><form class="entry card" id="journal"><h2>${showDate(day)}</h2>${hasFace(area)||log.feel?feelField('feel',both?'Como está a pele do rosto?':area===1?'Pele (registro anterior)':'Como está sua pele?',log.feel):''}
+ ${hasBody(area)||log.feelBody?feelField('feelBody','Pele do corpo',log.feelBody):''}
+ ${hasHair(area)||log.feelHair||state.products.some(p=>p.area==='Cabelo')?feelField('feelHair','Como está seu cabelo?',log.feelHair,['Macio','Hidratado','Ressecado','Oleoso','Com frizz','Quebradiço','Outro']):''}
  <label for="text">Anotações</label><textarea id="text" name="note" maxlength="2000" rows="5" placeholder="O que você percebeu hoje?">${esc(log.text)}</textarea><div class="actions">${state.diary[day]?'<button type="button" class="link" data-act="delLog">Excluir registro</button>':''}<button class="primary">Salvar registro</button></div></form>
  <section class="card entry"><h2>Histórico de registros</h2>${logs.map(([d,l])=>`<div class="row"><button class="rowLink" data-act="day" data-d="${d}"><span class="rowText"><strong>${showDate(d,{day:'numeric',month:'long',year:'numeric'})}</strong><small>${esc(logSummary(l).slice(0,90))}</small></span>${ic('right',17)}</button></div>`).join('')||'<p class="help">Seu primeiro registro aparecerá aqui.</p>'}</section></div>`
 }
@@ -87,13 +89,19 @@ function pop(title,content,over=''){
 }
 function finish(msg){if(isDone(today()))record(today());modal.close();save(msg);draw()}
 function go(next){modal.close();page=next;filter='Todos';draw();window.scrollTo(0,0)}
-const stepTypes=['Limpeza facial','Sérum','Hidratação','Proteção solar','Limpeza corporal','Hidratação corporal','Proteção corporal','Outro cuidado','Tônico','Área dos olhos','Máscara']
-const areas=['Rosto','Corpo','Rosto e corpo']
+const stepTypes=['Limpeza facial','Sérum','Hidratação','Proteção solar','Limpeza corporal','Hidratação corporal','Proteção corporal','Outro cuidado','Tônico','Área dos olhos','Máscara','Shampoo','Condicionador','Máscara capilar','Finalizador','Óleo capilar','Tratamento capilar']
+// Os três primeiros índices pertencem aos perfis originais.
+const areas=['Rosto','Corpo','Rosto e corpo','Cabelo','Rosto e cabelo','Corpo e cabelo','Rosto, corpo e cabelo']
+const hasFace=a=>[undefined,0,2,4,6].includes(a)
+const hasBody=a=>[1,2,5,6].includes(a)
+const hasHair=a=>a>=3
+const hairTypes=['Liso','Ondulado','Cacheado','Crespo','Não sei dizer']
+const hairSteps=[...stepTypes.slice(11),'Outro cuidado']
 const goals=['Rotina essencial','Hidratação extra','Cuidado suave']
 const descriptions=['Poucas etapas para o dia a dia.','Inclui um sérum facial ou uma loção corporal.','Prioriza produtos suaves e sem fragrância.']
 function tailor(){
  const {area,skin,bodySkin,goal}=q,am=[],pm=[]
- const face=area!==1,body=area!==0,extra=goal===1
+ const face=hasFace(area),body=hasBody(area),extra=goal===1
  const add=(when,id,step,name,img,forBody=false)=>{const p=product(id,stepTypes[step],name,img,forBody?'Corpo':'Rosto');if(when!==1)am.push(p);if(when!==0)pm.push(p)}
  if(face){
  const soft=q.sensitive||skin===4||goal===2,dry=skin===1,light=[2,3].includes(skin)
@@ -108,27 +116,36 @@ function tailor(){
  add(extra||rough?2:1,'bcream',5,rough?(soft?'Creme corporal intensivo sem fragrância':'Creme corporal intensivo'):soft?'Loção sem fragrância':dry?'Creme corporal nutritivo':light?'Loção corporal leve':'Loção hidratante',8,true)
  add(0,'bsun',6,light?'Protetor corporal leve FPS 50':'Protetor FPS 50 nas áreas expostas',3,true)
  }
+ if(hasHair(area)){
+ const finishers=['Finalizador leve','Creme leve para ondas','Creme para cachos','Creme para pentear','Finalizador']
+ am.push(product('finish','Finalizador',finishers[q.hair],8,'Cabelo'))
+ const wash=product('shampoo','Shampoo',goal===2?'Shampoo suave':'Shampoo',0,'Cabelo')
+ const condition=product('condition','Condicionador',extra?'Condicionador hidratante':'Condicionador',4,'Cabelo')
+ wash.days=condition.days=q.washDays
+ pm.push(wash,condition)
+ }
  return [am,pm]
 }
-const quizSteps=()=>['area',...(q.area!==1?['skin']:[]),...(q.area!==0?['bodySkin']:[]),'goal','result']
+const quizSteps=()=>['area',...(hasFace(q.area)?['skin']:[]),...(hasBody(q.area)?['bodySkin']:[]),...(hasHair(q.area)?['hair']:[]),'goal','result']
 function quiz(){
- const steps=quizSteps(),field=steps[stage],last=field==='result',chips=!!skinParts[field],values={area:areas,skin:skins,bodySkin:bodySkins,goal:goals}[field]
+ const steps=quizSteps(),field=steps[stage],last=field==='result',chips=!!skinParts[field],values={area:areas,skin:skins,hair:hairTypes,bodySkin:bodySkins,goal:goals}[field]
  const doubt='Em dúvida? Toque em “Não sei dizer” para responder a quatro perguntas.'
- const help={area:'Escolha onde quer começar.',skin:(q.area===2?'Rosto e corpo podem ter tipos de pele diferentes. Comece pelo rosto. ':'')+doubt,bodySkin:'Pense em como ela fica na maior parte do tempo. Pernas e cotovelos tendem a ressecar mais; costas e peito, a ter mais oleosidade. '+doubt,goal:'Você pode ajustar cada etapa depois.'}[field]
+ const help={area:'Escolha uma área ou combine seus cuidados.',hair:'Escolha a curvatura predominante dos seus fios.',skin:(q.area===2?'Rosto e corpo podem ter tipos de pele diferentes. Comece pelo rosto. ':'')+doubt,bodySkin:'Pense em como ela fica na maior parte do tempo. Pernas e cotovelos tendem a ressecar mais; costas e peito, a ter mais oleosidade. '+doubt,goal:'Você pode ajustar cada etapa depois.'}[field]
  let html=''
  if(!last){
- html=`<p class="help">${help}</p><div class="${chips?'chips':'options'}">${values.map((v,i)=>`<button data-act="answer" data-field="${field}" data-n="${i}" class="${chips?'chip':'option'} ${q[field]===i?'selected':''}" aria-pressed="${q[field]===i}">${field==='area'?pic([1,8,2][i]):''}<span>${v}${field==='goal'?`<small>${descriptions[i]}</small>`:''}</span>${!chips&&q[field]===i?ic('check'):''}</button>`).join('')}</div>`
+ html=`<p class="help">${help}</p><div class="${chips?'chips':'options'}">${values.map((v,i)=>`<button data-act="answer" data-field="${field}" data-n="${i}" class="${chips?'chip':'option'} ${q[field]===i?'selected':''}" aria-pressed="${q[field]===i}">${field==='area'?pic([1,8,2,0,4,5,3][i]):''}<span>${v}${field==='goal'?`<small>${hasHair(q.area)?['Cuidados básicos para o dia a dia.','Inclui condicionador hidratante.','Inclui shampoo suave.'][i]:descriptions[i]}</small>`:''}</span>${!chips&&q[field]===i?ic('check'):''}</button>`).join('')}</div>`
+ if(field==='hair')html+=`<fieldset><legend>Em quais dias você lava o cabelo?</legend><div class="chips">${weekdays.map((w,i)=>`<button class="chip ${q.washDays.includes(i)?'selected':''}" data-act="washDay" data-n="${i}" aria-pressed="${q.washDays.includes(i)}">${w}</button>`).join('')}</div></fieldset>`
  }else{
  html=`${profileList(q)}${tailor().map((list,i)=>`<div class="title" style="margin:18px 0 6px">${celestial[i]}<h3>${names[i]}</h3></div><ul class="planList">${list.map(p=>`<li>${pic(p.img)}<span>${p.name}<small>${p.step}</small></span></li>`).join('')}</ul>`).join('')}
- <p class="help">Ao aplicar, a nova lista substitui as etapas da semana. Seus produtos e registros continuam salvos. As sugestões são gerais e não substituem orientações dermatológicas.</p>`
+ <p class="help">${hasHair(q.area)?'Lavagem à noite nos dias escolhidos. Você pode alterar os horários depois. ':''}Ao aplicar, a nova lista substitui as etapas da semana. Seus produtos e registros continuam salvos. As sugestões são gerais e não substituem orientações dermatológicas.</p>`
  }
- pop(last?'Sua rotina sugerida':field==='area'?'De que área você quer cuidar?':field==='goal'?'Qual é a sua prioridade?':q.area===2||field==='skin'?skinParts[field].title:'Como é a pele do seu corpo?',html+`<div class="actions"><button class="secondary" data-act="${stage?'back':'close'}">${stage?'Voltar':'Cancelar'}</button><button class="primary" data-act="${last?'apply':'next'}">${last?'Usar esta rotina':field==='goal'?'Ver sugestão':'Continuar'}</button></div>`,'Personalizar rotina · '+(stage+1)+' de '+steps.length)
+ pop(last?'Sua rotina sugerida':field==='area'?'De que área você quer cuidar?':field==='goal'?'Qual é a sua prioridade?':field==='hair'?'Como é seu cabelo?':hasFace(q.area)||field==='skin'?skinParts[field].title:'Como é a pele do seu corpo?',html+`<div class="actions"><button class="secondary" data-act="${stage?'back':'close'}">${stage?'Voltar':'Cancelar'}</button><button class="primary" data-act="${last?'apply':'next'}">${last?'Usar esta rotina':field==='goal'?'Ver sugestão':'Continuar'}</button></div>`,'Personalizar rotina · '+(stage+1)+' de '+steps.length)
 }
 function applyPlan(){
  state.profile=q
  state.plan=tailor().map(list=>list.map(p=>{
  let matched=state.products.find(a=>a.name===p.name&&a.step===p.step&&a.area===p.area)
- if(matched)return matched.id
+ if(matched){if(p.days)matched.days=p.days;return matched.id}
  p.id=crypto.randomUUID()
  state.products.push(p);return p.id
  }))
@@ -149,9 +166,10 @@ function addStep(i,old=''){
 }
 function editor(p,i,old){
  editing={id:p?.id,category:p?.step||find(old)?.step||'',img:p?.img??0,slots:state.plan.map((list,j)=>p?list.includes(p.id):j===i),old,i}
+ const area=p?.area||find(old)?.area||filter
  const select=(k,list,val)=>`<select name="${k}">${list.map(s=>`<option ${val===s?'selected':''}>${s}</option>`).join('')}</select>`
- pop(p?'Editar produto':'Novo produto',`<form id="editor">${catalogStart()}<p id="productNote" aria-live="polite"></p><label>Marca<input name="brand" maxlength="60" placeholder="Opcional" value="${esc(p?.brand)}"></label><label>Nome do produto<input name="name" required maxlength="120"  placeholder="Ex. Gel de limpeza" value="${esc(p?.name)}"></label>
- <div class="split"><label>Área${select('area',['Rosto','Corpo'],p?.area||filter)}</label><label>Etapa${select('step',stepTypes,p?.step)}</label></div>
+ pop(p?'Editar produto':'Novo produto',`<form id="editor">${catalogStart(area)}<p id="productNote" aria-live="polite"></p><label>Marca<input name="brand" maxlength="60" placeholder="Opcional" value="${esc(p?.brand)}"></label><label>Nome do produto<input name="name" required maxlength="120"  placeholder="Ex. Gel de limpeza" value="${esc(p?.name)}"></label>
+ <div class="split"><label>Área${select('area',['Rosto','Corpo','Cabelo'],area)}</label><label>Etapa${select('step',area==='Cabelo'?hairSteps:stepTypes.slice(0,11),p?.step||(area==='Corpo'?stepTypes[4]:''))}</label></div>
  <fieldset><legend>Embalagem</legend><div class="chips">${['Sabonete','Sérum','Creme rosa','Protetor','Bisnaga','Creme lilás','Loção','Óleo','Hidratante'].map((v,j)=>`<button type="button" aria-label="${v}" class="pic ${editing.img===j?'selected':''}" aria-pressed="${editing.img===j}" data-act="pic" data-n="${j}">${pic(j)}</button>`).join('')}</div></fieldset>
  <fieldset><legend>Incluir na rotina</legend><div class="chips">${names.map((v,j)=>`<button type="button" data-act="slot" data-i="${j}" class="chip ${editing.slots[j]?'selected':''}" aria-pressed="${editing.slots[j]}">${v}</button>`).join('')}</div></fieldset>
  <p class="help">Sem horários, o produto fica apenas na prateleira.</p>${careFields(p)}<div class="actions"><button type="button" data-act="close" class="secondary">Cancelar</button><button class="primary">Salvar produto</button></div></form>`)
@@ -159,10 +177,18 @@ function editor(p,i,old){
 function place(i,id,old){
  let list=state.plan[i]
  if(old&&list.includes(old)){list[list.indexOf(old)]=id;return}
- const rank=p=>[0,1,2,3,4,5,6,1,0.5,1.5,1.75][stepTypes.indexOf(find(p).step)]
+ const rank=p=>[0,1,2,3,4,5,6,1,0.5,1.5,1.75,7,9,8,10,11,12][stepTypes.indexOf(find(p).step)]
  const ix=list.findIndex(x=>rank(x)>rank(id))
  list.splice(ix<0?list.length:ix,0,id)
 }
+document.addEventListener('change',e=>{
+ if(!e.target.matches('#editor select[name=area]'))return
+ const form=e.target.form,hair=e.target.value==='Cabelo'
+ const steps=hair?hairSteps:stepTypes.slice(0,11)
+ form.elements.step.replaceChildren(...steps.map(s=>new Option(s,s)))
+ if(e.target.value==='Corpo')form.elements.step.value=stepTypes[4]
+ form.querySelector('.catalogStart').hidden=hair
+})
 function profile(){
  let p=state.profile
  pop('Meu perfil',`<p>${p?'Cuidados com '+areas[p.area].toLowerCase()+'.':'Você está explorando uma rotina de exemplo. Personalize as etapas para o seu dia a dia.'}</p>${p?profileList(p):''}<div class="actions"><button data-act="quiz" class="primary">${ic('sliders')}Personalizar rotina</button></div>${accountPanel()}<div class="bottom"><button class="link" data-act="shareLink">Compartilhar o app</button><button class="link" data-act="reset">Restaurar exemplo</button></div>`)
@@ -187,7 +213,13 @@ document.addEventListener('click',e=>{
  else if(count(i)===planOn(i,day).length)toast('Rotina da '+names[i].toLowerCase()+' completa!')
  break}
  case 'filter':filter=f;draw();break
- case 'quiz':q={area:0,skin:null,bodySkin:null,goal:0,...state.profile};stage=0;quiz();break
+ case 'quiz':q={area:0,washDays:[0,3],hair:4,skin:null,bodySkin:null,goal:0,...state.profile};stage=0;quiz();break
+ case 'washDay':{
+ const days=new Set(q.washDays)
+ if(days.has(+n)){if(days.size===1){toast('Escolha pelo menos um dia.');break}days.delete(+n)}else days.add(+n)
+ q.washDays=[...days].sort()
+ btn.setAttribute('aria-pressed',days.has(+n));btn.classList.toggle('selected',days.has(+n));break
+ }
  case 'answer':
  if(skinParts[field]){if(+n===5){startSkin(field);break}q[skinParts[field].sensitive]=false}
  q[field]=+n;quiz();break
@@ -225,8 +257,8 @@ document.addEventListener('submit',e=>{
  const form=e.target, data=Object.fromEntries(new FormData(form))
  if(form.id==='date'){day=data.date;modal.close();draw()}
  if(form.id==='journal'){
- if(!data.feel&&!data.feelBody&&!data.note.trim()){toast('Escolha uma opção ou escreva uma anotação.');return}
- state.diary[day]={feel:data.feel,...(data.feelBody&&{feelBody:data.feelBody}),text:data.note.trim()};finish('Registro salvo no diário.')
+ if(!data.feel&&!data.feelBody&&!data.feelHair&&!data.note.trim()){toast('Escolha uma opção ou escreva uma anotação.');return}
+ state.diary[day]={feel:data.feel||'',...(data.feelHair&&{feelHair:data.feelHair}),...(data.feelBody&&{feelBody:data.feelBody}),text:data.note.trim()};finish('Registro salvo no diário.')
  }
  if(form.id==='editor'){
  if(!data.name.trim()){form.elements.name.value='';form.reportValidity();return}

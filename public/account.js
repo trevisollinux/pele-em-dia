@@ -24,8 +24,9 @@ const mergeDay=(b,l,r,mine)=>{const m=mergeMap(b,l,r,mine);return Object.keys(m)
 function mergeNote(b,l,r,mine){
  if(same(l,b)||same(r,b)||same(l,r)||!l||!r)return same(l,b)?r:same(r,b)?l:l||r
  const [first,second]=mine?[l,r]:[r,l],a=first.text||'',c=second.text||''
+ const feelHair=first.feelHair||second.feelHair
  const feelBody=first.feelBody||second.feelBody
- return {feel:first.feel||second.feel,...(feelBody&&{feelBody}),text:a.includes(c)?a:c.includes(a)?c:a+'\n\n'+c}
+ return {feel:first.feel||second.feel,...(feelHair&&{feelHair}),...(feelBody&&{feelBody}),text:a.includes(c)?a:c.includes(a)?c:a+'\n\n'+c}
 }
 function merge(base,local,remote,mine){
  const byId=list=>Object.fromEntries((list||[]).map(p=>[p.id,p]))
@@ -105,7 +106,7 @@ function signIn(){
  if(/Instagram|FBAN|FBAV/.test(navigator.userAgent)){pop('Abra no navegador','<p>O Google não permite entrar por aqui. Toque no menu do Instagram ou Facebook e escolha abrir no navegador.</p>');return}
  if(link){location.href='api/auth/google';return}
  pop('Salvar na sua conta',`<p>Seu diário passa a ficar guardado no nosso servidor e aparece em qualquer aparelho em que você entrar.</p>
- <form id="consent"><label class="agree"><input type="checkbox" required><span>Tenho 18 anos ou mais e concordo em guardar minha rotina, meu tipo de pele e minhas anotações, que podem incluir dados de saúde, conforme a <a href="privacidade" target="_blank">política de privacidade</a>.</span></label>
+ <form id="consent"><label class="agree"><input type="checkbox" required><span>Tenho 18 anos ou mais e concordo em guardar minha rotina, meus tipos de pele e cabelo e minhas anotações, que podem incluir dados de saúde, conforme a <a href="privacidade" target="_blank">política de privacidade</a>.</span></label>
  <div class="actions"><button type="button" class="secondary" data-act="close">Agora não</button><button class="primary">Continuar</button></div></form>`)
 }
 function exportData(){

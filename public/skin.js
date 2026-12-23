@@ -37,7 +37,7 @@ function partLabel(p,key){
  if(v==null)return 'ainda não informada'
  return (v===5?'tipo indefinido':list[v].toLowerCase())+(p[sensitive]&&v!==4?', com sinais de sensibilidade':'')
 }
-function profileLines(p){return [p.area!==1&&['Pele do rosto',partLabel(p,'skin')],p.area!==0&&['Pele do corpo',partLabel(p,'bodySkin')],['Prioridade',goals[p.goal].toLowerCase()]].filter(Boolean)}
+function profileLines(p){return [hasFace(p.area)&&['Pele do rosto',partLabel(p,'skin')],hasBody(p.area)&&['Pele do corpo',partLabel(p,'bodySkin')],hasHair(p.area)&&['Cabelo',hairTypes[p.hair].toLowerCase()],hasHair(p.area)&&['Lavagem',joinList(p.washDays.map(i=>weekdays[i]))],['Prioridade',goals[p.goal].toLowerCase()]].filter(Boolean)}
 const profileList=p=>`<dl class="facts">${profileLines(p).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`
 // Perfis antigos tinham um só tipo de pele. Se era só do corpo, ele passa para o campo do corpo.
 function upgradeProfile(p){

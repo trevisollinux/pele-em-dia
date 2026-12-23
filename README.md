@@ -18,7 +18,7 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | --- | --- |
 | `index.html`, `style.css` | Página e estilos responsivos |
 | `app.js` | Rotina, preferências, prateleira e diário |
-| `skin.js` | Tipo de pele do rosto e do corpo, com um teste para cada um |
+| `skin.js` | Testes de rosto e corpo, resumo do perfil e dias de lavagem do cabelo |
 | `care.js` | Dias de uso e validade dos produtos |
 | `catalog.js` | Catálogo gerado por `tools/catalog.py` |
 | `picker.js` | Busca, filtros e seleção de produtos |
@@ -60,6 +60,6 @@ As marcas sem loja legível usam `data/curated.json`. As ilustrações são repr
 
 ## Hospedagem
 
-O app fica em <https://pele.lombada.app/>. A cada push na `main`, o GitHub Actions testa e publica a imagem ARM64 em `ghcr.io/trevisollinux/pele-em-dia:<commit>`, e a troca de versão no servidor é manual. O endereço antigo, <https://trevisollinux.github.io/pele-em-dia/>, só redireciona, com os arquivos de `moved/`.
+O app fica em <https://pele.lombada.app/>. A cada push na `main`, o GitHub Actions testa e publica a imagem ARM64 em `ghcr.io/trevisollinux/pele-em-dia:<commit>`, e a troca de versão no servidor é manual. A prévia estática em <https://trevisollinux.github.io/pele-em-dia/previa/> é uma cópia de revisão em `moved/previa`, com armazenamento isolado e sem login. O endereço antigo, <https://trevisollinux.github.io/pele-em-dia/>, só redireciona, com os arquivos de `moved/`.
 
 Ao mudar de endereço, atualize as tags `og:url` e `og:image` em `public/index.html`.

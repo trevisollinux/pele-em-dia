@@ -9,8 +9,8 @@ const catalog=brands.flatMap((group,region)=>Object.entries(group).flatMap(([bra
  return {brand,region,area,step,img,name,terms:clean(brand+name+area+synonyms)}
 })))
 function displayName(p){return [p.brand,p.name].filter(Boolean).join(' · ')}
-function catalogStart(){
- return `<button class="catalogStart" data-act="picker" type="button">${pic(1)}<span>Escolher por marca<small>${catalog.length} produtos de ${brandCount} marcas</small></span>${ic('right')}</button>`
+function catalogStart(area){
+ return `<button ${area==='Cabelo'?'hidden':''} class="catalogStart" data-act="picker" type="button">${pic(1)}<span>Escolher por marca<small>${catalog.length} produtos de ${brandCount} marcas</small></span>${ic('right')}</button>`
 }
 let region='all',limit=16
 function showPicker(){
