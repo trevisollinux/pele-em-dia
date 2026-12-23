@@ -23,11 +23,12 @@ const weekDay=d=>(dateObj(d).getDay()+6)%7
 const showDate=(d,fmt={weekday:'long',day:'numeric',month:'long'})=>{let s=dateObj(d).toLocaleDateString('pt-BR',fmt);return s[0].toUpperCase()+s.slice(1)}
 const db='peleemdia.diario.v1'
 const product=(id,step,name,img,area='Rosto')=>({id,step,name,img,area})
-const seed=()=>({profile:null,checks:{},diary:{},products:[
+const seed=()=>({profile:null,checks:{},done:{},diary:{},products:[
  product('wash','Limpeza facial','Gel de limpeza suave',0),product('serum','Sérum','Sérum hidratante',1),product('cream','Hidratação','Creme hidratante facial',2),product('sun','Proteção solar','Protetor solar FPS 50',3),product('clean','Limpeza facial','Espuma de limpeza suave',4),product('sleep','Hidratação','Creme noturno',5)],
  plan:[['wash','serum','cream','sun'],['clean','serum','sleep']]})
 let state=seed(),page='home',day=today(),filter='Todos',q,stage=0,editing,timeout
 try{state=JSON.parse(localStorage.getItem(db))||state}catch{}
+if(!state.done){state.done={};Object.keys(state.checks).forEach(record)}
 const find=id=>state.products.find(p=>p.id===id)
 const checked=(i,id)=>!!state.checks[day]?.[i+'-'+id]
 const count=i=>state.plan[i].filter(id=>checked(i,id)).length
@@ -57,7 +58,7 @@ function home(){
  const log=state.diary[day]
  return `<section class="hero"><div class="copy"><h1>Minha rotina ${heart}</h1><p>Um momento só seu, todos os dias.</p>
  <button class="primary" data-act="quiz">${ic('sliders',19)}Personalizar rotina</button></div><img class="art" alt="Frascos de skincare entre margaridas e flores vermelhas" src="ritual.webp"></section>
- ${calendar()}<div class="grid">${period(0)}${period(1)}</div>
+ ${calendar()}${streakCard()}<div class="grid">${period(0)}${period(1)}</div>
  <section class="note between"><div><h3>Como está sua pele?</h3><p>${log?esc(log.feel||log.text.slice(0,80)):'Anote como sua pele se comportou nesse dia.'}</p></div><button class="secondary" data-act="diary">${ic('book',19)}${log?'Ver registro':'Escrever no diário'}</button></section>`
 }
 function shelf(){
@@ -80,7 +81,7 @@ function pop(title,content,over=''){
  modal.scrollTop=0
  modal.querySelector('.close').focus({preventScroll:true})
 }
-function finish(msg){modal.close();save(msg);draw()}
+function finish(msg){if(isDone(today()))record(today());modal.close();save(msg);draw()}
 function go(next){modal.close();page=next;filter='Todos';draw();window.scrollTo(0,0)}
 const stepTypes=['Limpeza facial','Sérum','Hidratação','Proteção solar','Limpeza corporal','Hidratação corporal','Proteção corporal','Outro cuidado','Tônico','Área dos olhos','Máscara']
 const skins=['Normal','Seca','Mista','Oleosa','Sensível','Não sei dizer']
@@ -156,7 +157,7 @@ function place(i,id,old){
 }
 function profile(){
  let p=state.profile
- pop('Meu perfil',`<p>${p?[areas[p.area],skinLabel(p),goals[p.goal]].join(' · '):'Você está explorando uma rotina de exemplo. Personalize as etapas para o seu dia a dia.'}</p><p class="help">As informações deste diário ficam só neste navegador.</p><div class="actions"><button data-act="quiz" class="primary">${ic('sliders')}Personalizar rotina</button></div><div class="bottom"><button class="link" data-act="reset">Restaurar exemplo</button></div>`)
+ pop('Meu perfil',`<p>${p?[areas[p.area],skinLabel(p),goals[p.goal]].join(' · '):'Você está explorando uma rotina de exemplo. Personalize as etapas para o seu dia a dia.'}</p><p class="help">As informações deste diário ficam só neste navegador.</p><div class="actions"><button data-act="quiz" class="primary">${ic('sliders')}Personalizar rotina</button></div><div class="bottom"><button class="link" data-act="shareLink">Compartilhar o app</button><button class="link" data-act="reset">Restaurar exemplo</button></div>`)
 }
 document.addEventListener('click',e=>{
  const btn=e.target.closest('[data-act]')
@@ -169,11 +170,13 @@ document.addEventListener('click',e=>{
  case 'date':pop('Escolher data',`<form id="date"><input type="date" required min="1000-01-01" max="9998-12-31" name="date" value="${day}" aria-label="Data"><div class="actions"><button class="primary">Ver dia</button></div></form>`);break
  case 'week':case 'day':case 'today':day=act==='week'?shift(day,+n):d||today();draw();break
  case 'tick':{
- const list=state.checks[day]??={},k=i+'-'+id
+ const list=state.checks[day]??={},k=i+'-'+id,before=streak()
  if(list[k])delete list[k];else list[k]=true
- save();const card=btn.closest('.card');card.outerHTML=period(i);$('.week').outerHTML=calendar()
+ record(day);save();const card=btn.closest('.card');card.outerHTML=period(i);$('.week').outerHTML=calendar();$('.streak').outerHTML=streakCard()
  if(!e.detail)document.querySelector(`.tick[data-i="${i}"][data-id="${id}"]`).focus({preventScroll:true})
- if(count(i)===state.plan[i].length)toast('Rotina da '+names[i].toLowerCase()+' completa!')
+ const reached=milestones.findLast(m=>m>before&&m<=streak())
+ if(reached)showGoals(reached)
+ else if(count(i)===state.plan[i].length)toast('Rotina da '+names[i].toLowerCase()+' completa!')
  break}
  case 'filter':filter=f;draw();break
  case 'quiz':q={area:0,skin:null,goal:0,...state.profile};stage=0;quiz();break

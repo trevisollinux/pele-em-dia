@@ -21,6 +21,8 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | `skin.js` | Questionário de quatro perguntas e estimativa de tipo de pele |
 | `catalog.js` | Seleção inicial de 275 produtos de 56 marcas |
 | `picker.js` | Busca, filtros e seleção de produtos |
+| `goals.js` | Dias seguidos, metas e compartilhamento |
+| `compartilhar.jpg` | Prévia do link em redes sociais e mensagens |
 
 As imagens e fontes estão em `public/`. As licenças das fontes acompanham os arquivos em `caveat.txt`, `dm-sans.txt` e `fraunces.txt`.
 
@@ -33,3 +35,5 @@ O catálogo é estático e as ilustrações são representativas. O questionári
 ## Hospedagem
 
 O site é publicado no GitHub Pages em <https://trevisollinux.github.io/pele-em-dia/>. A cada push na `main`, o workflow `.github/workflows/pages.yml` publica o conteúdo de `public/`.
+
+Ao mudar de endereço, atualize as tags `og:url` e `og:image` em `public/index.html`.
