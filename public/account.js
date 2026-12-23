@@ -7,8 +7,7 @@ const clone=v=>JSON.parse(JSON.stringify(v))
 function same(a,b){
  if(a===b)return true
  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false
- const k=Object.keys(a)
- return k.length===Object.keys(b).length&&k.every(x=>same(a[x],b[x]))
+ return [...new Set([...Object.keys(a),...Object.keys(b)])].every(x=>same(a[x],b[x]))
 }
 // Se só um lado mudou, vale esse lado. Se os dois mudaram, `mine` decide.
 const pick=(base,mineV,theirs,mine)=>same(mineV,base)?theirs:same(theirs,base)?mineV:mine?mineV:theirs
@@ -25,7 +24,8 @@ const mergeDay=(b,l,r,mine)=>{const m=mergeMap(b,l,r,mine);return Object.keys(m)
 function mergeNote(b,l,r,mine){
  if(same(l,b)||same(r,b)||same(l,r)||!l||!r)return same(l,b)?r:same(r,b)?l:l||r
  const [first,second]=mine?[l,r]:[r,l],a=first.text||'',c=second.text||''
- return {feel:first.feel||second.feel,text:a.includes(c)?a:c.includes(a)?c:a+'\n\n'+c}
+ const feelBody=first.feelBody||second.feelBody
+ return {feel:first.feel||second.feel,...(feelBody&&{feelBody}),text:a.includes(c)?a:c.includes(a)?c:a+'\n\n'+c}
 }
 function merge(base,local,remote,mine){
  const byId=list=>Object.fromEntries((list||[]).map(p=>[p.id,p]))
@@ -49,7 +49,7 @@ const storeLink=()=>localStorage.setItem(linkKey,JSON.stringify(link))
 function adopt(remote){
  const merged=merge(link.base||seed(),clone(state),remote.data,!!link.base)
  const changed=!same(merged,state)
- state=merged;link.version=remote.version;link.base=remote.data
+ state=merged;state.profile=upgradeProfile(state.profile);link.version=remote.version;link.base=remote.data
  localStorage.setItem(db,JSON.stringify(state));storeLink()
  if(!changed)return
  // Redesenhar agora apagaria o texto que a pessoa está digitando no diário.

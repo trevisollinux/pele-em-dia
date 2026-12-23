@@ -59,7 +59,12 @@ async def protect(request: Request, call_next):
     response.headers["Content-Security-Policy"] = CSP
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Cache-Control"] = "no-store" if request.url.path.startswith("/api/") else "no-cache"
+    path = request.url.path
+    response.headers["Cache-Control"] = (
+        "no-store" if path.startswith("/api/")
+        else "public, max-age=604800" if response.status_code == 200 and path.endswith((".woff", ".webp", ".png", ".svg", ".jpg"))
+        else "no-cache"
+    )
     return response
 
 

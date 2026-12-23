@@ -9,23 +9,31 @@ function flower(part){
  const filled=part>0?Math.max(1,Math.floor(part*6)):0
  return `<svg class="flower" aria-hidden="true" viewBox="0 0 52 52">${[0,1,2,3,4,5].map(i=>`<path d="${petal}" transform="rotate(${i*60} 26 26)" fill="${i<filled?'#c14a63':'#f1d9d9'}"/>`).join('')}<circle cx="26" cy="26" r="6" fill="${filled?'#ffce73':'#fff6ea'}"/></svg>`
 }
-const isDone=d=>state.plan.some((list,i)=>list.length&&list.every(id=>state.checks[d]?.[i+'-'+id]))
+const isDone=d=>[0,1].some(i=>{const list=planOn(i,d);return list.length&&list.every(id=>state.checks[d]?.[i+'-'+id])})
+// Um dia sem nenhuma etapa prevista não soma nem interrompe a sequência.
+const isRest=d=>!planOn(0,d).length&&!planOn(1,d).length
 function record(d){if(d>today())return;if(isDone(d))state.done[d]=true;else delete state.done[d]}
 function streak(){
- let d=today(),n=0
+ let d=today(),n=0,rest=0
  if(!state.done[d])d=shift(d,-1)
- while(state.done[d]){n++;d=shift(d,-1)}
+ for(;rest<7;d=shift(d,-1)){
+ if(state.done[d]){n++;rest=0}else if(isRest(d))rest++;else break
+ }
  return n
 }
 function bestStreak(){
  let best=0,run=0,prev=''
- Object.keys(state.done).sort().forEach(d=>{run=prev&&shift(prev,1)===d?run+1:1;prev=d;best=Math.max(best,run)})
+ Object.keys(state.done).sort().forEach(d=>{
+ let next=prev&&shift(prev,1)
+ for(let i=0;i<7&&next&&next<d&&isRest(next);i++)next=shift(next,1)
+ run=next===d?run+1:1;prev=d;best=Math.max(best,run)
+ })
  return best
 }
 function streakCard(){
  const n=streak(),next=milestones.find(m=>m>n),left=next-n
- const text=!n?'Complete a rotina da manhã ou da noite para contar o dia.':!state.done[today()]?`Conclua uma rotina hoje para chegar a ${plural(n+1)}.`:next?`${left===1?'Falta':'Faltam'} ${plural(left)} para a meta de ${next}.`:'Você alcançou todas as metas.'
- return `<section class="streak card" aria-label="Sequência de cuidados">${flower(next?n/next:1)}<div><h3>${n?streakLabel(n):'Comece sua sequência'}</h3><p>${text}</p></div><button class="smallBtn" data-act="goals">Ver metas</button></section>`
+ const text=!n?'Complete a rotina da manhã ou da noite para contar o dia.':!state.done[today()]?isRest(today())?'Hoje não há etapas previstas. Sua sequência continua.':`Conclua uma rotina hoje para chegar a ${plural(n+1)}.`:next?`${left===1?'Falta':'Faltam'} ${plural(left)} para a meta de ${next}.`:'Você alcançou todas as metas.'
+ return `<section class="streak card" aria-label="Sequência de cuidados">${flower(next?n/next:1)}<div><h2>${n?streakLabel(n):'Comece sua sequência'}</h2><p>${text}</p></div><button class="smallBtn" data-act="goals">Metas</button></section>`
 }
 let shareFile
 function showGoals(reached){

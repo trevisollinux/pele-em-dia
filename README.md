@@ -18,7 +18,8 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | --- | --- |
 | `index.html`, `style.css` | Página e estilos responsivos |
 | `app.js` | Rotina, preferências, prateleira e diário |
-| `skin.js` | Questionário de quatro perguntas e estimativa de tipo de pele |
+| `skin.js` | Tipo de pele do rosto e do corpo, com um teste para cada um |
+| `care.js` | Dias de uso e validade dos produtos |
 | `catalog.js` | Catálogo gerado por `tools/catalog.py` |
 | `picker.js` | Busca, filtros e seleção de produtos |
 | `goals.js` | Dias seguidos, metas e compartilhamento |
