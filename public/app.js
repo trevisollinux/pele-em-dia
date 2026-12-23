@@ -21,7 +21,7 @@ const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.ge
 const today=()=>key(new Date()), dateObj=d=>new Date(d+'T12:00:00'), shift=(d,n)=>{let dt=dateObj(d);dt.setDate(dt.getDate()+n);return key(dt)}
 const weekDay=d=>(dateObj(d).getDay()+6)%7
 const showDate=(d,fmt={weekday:'long',day:'numeric',month:'long'})=>{let s=dateObj(d).toLocaleDateString('pt-BR',fmt);return s[0].toUpperCase()+s.slice(1)}
-const db='petala.diario.v1'
+const db='peleemdia.diario.v1'
 const product=(id,step,name,img,area='Rosto')=>({id,step,name,img,area})
 const seed=()=>({profile:null,checks:{},diary:{},products:[
  product('wash','Limpeza facial','Gel de limpeza suave',0),product('serum','Sérum','Sérum hidratante',1),product('cream','Hidratação','Creme hidratante facial',2),product('sun','Proteção solar','Protetor solar FPS 50',3),product('clean','Limpeza facial','Espuma de limpeza suave',4),product('sleep','Hidratação','Creme noturno',5)],
@@ -207,7 +207,7 @@ document.addEventListener('click',e=>{
  if(f==='delete'){state.products=state.products.filter(p=>p.id!==id);state.plan=state.plan.map(l=>l.filter(x=>x!==id))}
  if(f==='delLog')delete state.diary[day]
  finish('Alterações salvas.');break
- case 'about':pop('Sobre o Pétala','<p>Um diário de skincare para organizar produtos e acompanhar seus cuidados. A rotina inicial é um exemplo. O catálogo reúne uma seleção de produtos, sem atualização automática pelas marcas. A inclusão de um produto não é uma recomendação de uso. As sugestões seguem as escolhas do questionário e não fazem diagnóstico ou avaliação de fórmulas.</p><p>Para tratamentos, siga a orientação do seu dermatologista. <a href="https://www.aad.org/public/everyday-care/skin-care-basics/care/skin-care-budget" target="_blank" rel="noopener">Guia básico da Academia Americana de Dermatologia</a>.</p><p>Seu perfil, as marcações e as anotações ficam neste navegador, sem sincronização. Quem usar este navegador poderá ver os dados. Para apagá-los, abra Meu perfil e selecione Restaurar exemplo.</p>');break
+ case 'about':pop('Sobre o Pele em Dia','<p>Um diário de skincare para organizar produtos e acompanhar seus cuidados. A rotina inicial é um exemplo. O catálogo reúne uma seleção de produtos, sem atualização automática pelas marcas. A inclusão de um produto não é uma recomendação de uso. As sugestões seguem as escolhas do questionário e não fazem diagnóstico ou avaliação de fórmulas.</p><p>Para tratamentos, siga a orientação do seu dermatologista. <a href="https://www.aad.org/public/everyday-care/skin-care-basics/care/skin-care-budget" target="_blank" rel="noopener">Guia básico da Academia Americana de Dermatologia</a>.</p><p>Seu perfil, as marcações e as anotações ficam neste navegador, sem sincronização. Quem usar este navegador poderá ver os dados. Para apagá-los, abra Meu perfil e selecione Restaurar exemplo.</p>');break
  }
 })
 document.addEventListener('submit',e=>{

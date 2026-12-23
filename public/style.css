@@ -181,3 +181,6 @@ dialog{padding:24px 20px}dialog h2{font-size:1.65rem}.primary,.secondary{padding
 #productNote:not(:empty){color:var(--red);font-size:.92rem;margin-top:9px}
 @media(max-width:520px){.region{display:grid;grid-template-columns:1fr 1fr}.region .chip{padding:9px 4px}.catalogStart{padding:11px}.catalogStart small{font-size:.84rem}#picker label{margin-top:12px}.skinOptions .option{padding:11px}.bottom{flex-wrap:wrap}}
 
+.brand{white-space:nowrap}
+@media(min-width:761px) and (max-width:1060px){.brand{font-size:2.1rem}.brand img{width:32px}nav{position:static;transform:none}}
+@media(max-width:350px){.brand{font-size:1.75rem;gap:6px}.brand img{width:27px}}
