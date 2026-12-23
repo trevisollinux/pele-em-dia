@@ -131,7 +131,7 @@ function detail(id,i){
  const guide=['Use as pontas dos dedos para espalhar o produto suavemente. Enxágue e seque sem esfregar.','Confira no rótulo quando e como usar o sérum.','Espalhe o hidratante com suavidade, seguindo o rótulo.','Aplique nas áreas expostas antes de sair. Confira as instruções de reaplicação no rótulo.','Durante o banho, use o produto conforme indicado na embalagem.','Aplique a loção após o banho, conforme o rótulo.','Cubra as áreas expostas e siga as orientações de reaplicação do rótulo.','Confira as instruções do fabricante para este produto.']
  const inPlan=state.plan.map((list,j)=>list.includes(id)?names[j]:'').filter(Boolean)
  pop(esc(displayName(p)),`${pic(p.img,'solo')}<p>${(p.brand||stepTypes.indexOf(p.step)>7)?'Confira as instruções de uso e a frequência no rótulo. A embalagem ilustrada é apenas uma referência.':guide[stepTypes.indexOf(p.step)]}</p><p class="help">${inPlan.length?'Na rotina · '+inPlan.join(' e '):'Somente na prateleira'}</p>
- <div class="actions"><button class="primary" data-act="edit" data-id="${id}">${ic('edit',17)}Editar produto e horários</button></div>
+ <div class="actions"><button class="primary" data-act="edit" data-id="${id}">${ic('edit',17)}Editar produto e horários</button></div>${buyLink(p)}
  ${i!==undefined?`<div class="bottom"><button class="link" data-act="swap" data-i="${i}" data-id="${id}">Trocar produto</button><button class="link" data-act="remove" data-i="${i}" data-id="${id}">Remover da ${names[i].toLowerCase()}</button></div>`:`<div class="bottom"><button class="link" data-act="delete" data-id="${id}">Excluir produto</button></div>`}`,p.area+' · '+esc(p.step))
 }
 function addStep(i,old=''){

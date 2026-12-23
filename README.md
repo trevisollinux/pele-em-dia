@@ -44,6 +44,7 @@ DATABASE_URL=postgresql://... python -m tests.dev_server
 | `DATABASE_URL`, `SECRET_KEY`, `PUBLIC_URL` | Obrigatórias |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Login. O retorno autorizado é `PUBLIC_URL/api/auth/callback` |
 | `CONTACT_EMAIL` | Contato na política de privacidade |
+| `AMAZON_TAG` | Código de afiliado. Sem ele, o link da Amazon não aparece |
 
 O diário fica sempre no aparelho, na chave `peleemdia.diario.v1`, e é copiado para a conta. Cada gravação informa a versão em que se baseou. Se outro aparelho gravou antes, o app junta as duas e tenta de novo, sem descartar anotações.
 

@@ -201,3 +201,4 @@ dialog{padding:24px 20px}dialog h2{font-size:1.65rem}.primary,.secondary{padding
 .agree{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:.95rem}
 .agree input{width:22px;height:22px;flex-shrink:0;margin:1px 0 0;accent-color:var(--red)}
 dialog .bottom{flex-wrap:wrap}
+.buy{display:flex;align-items:center;justify-content:center;text-decoration:none}

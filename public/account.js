@@ -1,7 +1,7 @@
 // Conta Google e sincronização. Sem a API (por exemplo, no GitHub Pages), tudo continua só no navegador.
 // `link` guarda a última cópia combinada com o servidor. Comparando com ela, dá para saber o que mudou em cada lado.
 const linkKey='peleemdia.conta.v1'
-let account={api:false,login:false,user:null,status:''},link=null,syncing=false,again=false,syncTimer
+let account={api:false,login:false,user:null,status:'',amazon:''},link=null,syncing=false,again=false,syncTimer
 try{link=JSON.parse(localStorage.getItem(linkKey))}catch{}
 const clone=v=>JSON.parse(JSON.stringify(v))
 function same(a,b){
@@ -94,6 +94,12 @@ function accountPanel(){
  return `<p class="help">${link&&login?'Entre de novo para voltar a sincronizar. ':''}As informações deste diário ficam só neste navegador.${login?' Entre com o Google para não perdê-las e usar em outros aparelhos.':''}</p>
  ${login?`<div class="actions"><button class="secondary" data-act="signIn">${googleIcon}Continuar com o Google</button></div>`:''}<div class="bottom"><button class="link" data-act="exportData">Baixar meus dados</button></div>`
 }
+// Link de afiliado. Só aparece quando o servidor informa o código e o produto tem marca.
+function buyLink(p){
+ if(!account.amazon||!p.brand)return ''
+ const url='https://www.amazon.com.br/s?k='+encodeURIComponent(p.brand+' '+p.name)+'&tag='+encodeURIComponent(account.amazon)
+ return `<div class="actions"><a class="secondary buy" href="${esc(url)}" target="_blank" rel="noopener nofollow sponsored">Procurar na Amazon</a></div><p class="help">Link de afiliado: podemos receber comissão, sem custo extra para você.</p>`
+}
 function signIn(){
  // O Google recusa o login dentro do navegador embutido de redes sociais.
  if(/Instagram|FBAN|FBAV/.test(navigator.userAgent)){pop('Abra no navegador','<p>O Google não permite entrar por aqui. Toque no menu do Instagram ou Facebook e escolha abrir no navegador.</p>');return}
@@ -144,7 +150,7 @@ async function connect(){
  const res=await fetch('api/me')
  if(!res.ok)return
  const me=await res.json()
- Object.assign(account,{api:true,login:me.login,user:me.user})
+ Object.assign(account,{api:true,login:me.login,user:me.user,amazon:me.amazon})
  }catch{return}
  navigator.serviceWorker?.register('sw.js').catch(()=>{})
  if(!account.user)return
