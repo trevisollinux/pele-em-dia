@@ -244,3 +244,17 @@ header button:hover,nav button.active{color:#ffdb86}
 .checked .tick span{background:#405635;border-color:#405635}
 .catalogStart[hidden]{display:none}
 @media(max-width:760px){nav{background:#344633;border-color:#d9b878}}
+.ritualBar,.clockRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ritualBar{margin-top:10px;border-bottom:1px solid #c8b28b}
+.ritualBar span{font:bold .76rem fr,serif;text-transform:uppercase;letter-spacing:.16em;color:#705130}
+.ritualBar button{min-height:44px}
+.clockRow{margin:15px 0;padding:10px 12px;background:#f6efdf;border-radius:10px}
+.clockRow label{margin:0;display:flex;align-items:center;gap:8px;cursor:pointer}
+.clockRow input{margin:0;width:auto;accent-color:var(--red)}
+.clockRow input[type=checkbox]{width:20px;height:20px}
+#due:not(:empty){padding:12px;background:#fae6af}
+#due+.week{margin-top:16px}
+.heading .link{margin-top:10px}
+@media(min-width:761px){nav{position:static;transform:none;gap:clamp(12px,2vw,32px)}}
+@media(min-width:761px) and (max-width:930px){nav button svg,.profile>svg{display:none}}
+@media(max-width:760px){nav button{font-size:clamp(.72rem,3.2vw,.86rem)}nav button:first-child{flex:1.2}}

@@ -1,5 +1,7 @@
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog')
 const icons={
+ bell:'M5 10a7 7 0 0 1 14 0q0 5 2 7H3q2-2 2-7M10 20q2 3 4 0',
+ hair:'M3 20C8 17 2 3 12 3s4 14 9 17M12 7c-5 2 0 9-5 14M15 9c1 4-1 8 2 12M12 14q0 5-1 7',
  calendar:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-13 5 2.6 2.5L16 13',
  shelf:'M2 21h20M4 21V10a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v11M6 9V6h3v3M7.5 6V3M5 3h6l1 1M4 13h7m4 8v-4L14 7h7l-1 10v4m-5-4h5',
  book:'M12 6C9 4 5 4 2 4.5V19c4-.5 7 0 10 1.5 3-1.5 6-2 10-1.5V4.5C19 4 15 4 12 6v14.5',
@@ -37,9 +39,11 @@ const count=i=>planOn(i,day).filter(id=>checked(i,id)).length
 function toast(msg){const t=$('#toast');t.textContent=msg;t.className='show';clearTimeout(timeout);timeout=setTimeout(()=>t.className='',2900)}
 function save(msg){try{localStorage.setItem(db,JSON.stringify(state));queueSync();if(msg)toast(msg)}catch{toast('O navegador não conseguiu salvar as alterações neste dispositivo.')}}
 function draw(){
- $('nav').innerHTML=[['home','calendar','Minha rotina'],['shelf','shelf','Prateleira'],['diary','book','Diário']].map(([k,icon,label])=>`<button data-act="${k}" ${page===k?'class="active" aria-current="page"':''}>${ic(icon,21)}${label}</button>`).join('')
+ const active=page==='shelf'&&filter==='Cabelo'?'hair':page
+ $('nav').innerHTML=[['home','calendar','Minha rotina'],['shelf','shelf','Prateleira'],['hair','hair','Cabelo'],['diary','book','Diário']].map(([k,icon,label])=>`<button data-act="${k}" ${active===k?'class="active" aria-current="page"':''}>${ic(icon,21)}${label}</button>`).join('')
  $('.profile').innerHTML=`<span>${ic('user',19)}</span>Meu perfil${ic('down',16)}`
  main.innerHTML=page==='home'?home():page==='shelf'?shelf():diary()
+ updateReminder()
 }
 function calendar(){
  const start=shift(day,-weekDay(day))
@@ -58,14 +62,16 @@ function period(i){
 }
 function home(){
  const log=state.diary[day],used=state.profile||Object.keys(state.checks).length
- return `<section class="hero ${used?'compact':''}"><div class="copy"><h1>Minha rotina ${heart}</h1><p>Um momento só seu, todos os dias.</p>
+ return `<section class="hero ${used?'compact':''}"><div class="copy"><h1>Minha rotina ${heart}</h1><p>Cuidados para rosto, corpo e cabelo.</p>
  <button class="primary" data-act="quiz">${ic('sliders',19)}<span>Personalizar<span class="wide"> rotina</span></span></button></div><img class="art" alt="Frascos de skincare entre margaridas e flores vermelhas" src="ritual.webp"></section>
+ <div class="ritualBar"><span>Ritual diário</span><button class="link" data-act="reminders">${ic('bell',18)}Lembretes</button></div>
+ <div id="due" role="status"></div>
  ${calendar()}${streakCard()}<div class="grid">${period(0)}${period(1)}</div>
  <section class="note between"><div><h3>Como foi seu dia?</h3><p>${log?esc(logSummary(log).slice(0,90)):'Registre como estão sua pele e seu cabelo.'}</p></div><button class="secondary" data-act="diary">${ic('book',19)}${log?'Ver registro':'Escrever no diário'}</button></section>`
 }
 function shelf(){
  let items=state.products.filter(p=>filter==='Todos'||p.area===filter)
- return `<div class="heading"><div><h1>Prateleira ${heart}</h1><p class="help">Seus produtos de rosto, corpo e cabelo em um só lugar.</p></div><button data-act="new" class="primary">${ic('plus')}Adicionar produto</button></div>
+ return `<div class="heading"><div><h1>${filter==='Cabelo'?'Cabelo':'Prateleira'} ${heart}</h1><p class="help">${filter!=='Cabelo'?'Seus produtos de rosto, corpo e cabelo em um só lugar.':hasHair(state.profile?.area)?'Lavagem · '+joinList(state.profile.washDays.map(i=>weekdays[i])):'Escolha seu tipo de cabelo e os dias de lavagem.'}</p>${filter==='Cabelo'?'<button class="link" data-act="quiz" data-f="hair">Personalizar rotina capilar</button>':''}</div><button data-act="new" class="primary">${ic('plus')}Adicionar produto</button></div>
  <div class="chips">${['Todos','Rosto','Corpo','Cabelo'].map(f=>`<button data-act="filter" data-f="${f}" class="chip ${f===filter?'selected':''}" aria-pressed="${filter===f}">${f}</button>`).join('')}</div>
  <div class="shelf">${items.map(p=>`<button class="card" data-act="detail" data-id="${p.id}">${pic(p.img)}<span class="rowText"><strong>${esc(displayName(p))}</strong><small>${esc(p.step)} · ${p.area}</small>${expiryTag(p)}</span></button>`).join('')}</div>${items.length?'':'<p class="empty">Nenhum produto por aqui. Adicione o primeiro à prateleira.</p>'}`
 }
@@ -191,7 +197,7 @@ document.addEventListener('change',e=>{
 })
 function profile(){
  let p=state.profile
- pop('Meu perfil',`<p>${p?'Cuidados com '+areas[p.area].toLowerCase()+'.':'Você está explorando uma rotina de exemplo. Personalize as etapas para o seu dia a dia.'}</p>${p?profileList(p):''}<div class="actions"><button data-act="quiz" class="primary">${ic('sliders')}Personalizar rotina</button></div>${accountPanel()}<div class="bottom"><button class="link" data-act="shareLink">Compartilhar o app</button><button class="link" data-act="reset">Restaurar exemplo</button></div>`)
+ pop('Meu perfil',`<p>${p?'Cuidados com '+areas[p.area].toLowerCase()+'.':'Você está explorando uma rotina de exemplo. Personalize as etapas para o seu dia a dia.'}</p>${p?profileList(p):''}<div class="actions"><button data-act="quiz" class="primary">${ic('sliders')}Personalizar rotina</button><button class="secondary" data-act="reminders">${ic('bell')}Lembretes</button></div>${accountPanel()}<div class="bottom"><button class="link" data-act="shareLink">Compartilhar o app</button><button class="link" data-act="reset">Restaurar exemplo</button></div>`)
 }
 document.addEventListener('click',e=>{
  const btn=e.target.closest('[data-act]')
@@ -199,6 +205,8 @@ document.addEventListener('click',e=>{
  const {act,id,d,f,n,old,field}=btn.dataset,i=btn.dataset.i===undefined?undefined:+btn.dataset.i
  switch(act){
  case 'home':case 'shelf':case 'diary':go(act);break
+ case 'hair':modal.close();page='shelf';filter='Cabelo';draw();window.scrollTo(0,0);break
+ case 'reminders':showReminders();break
  case 'profile':profile();break
  case 'close':modal.close();break
  case 'date':pop('Escolher data',`<form id="date"><input type="date" required min="1000-01-01" max="9998-12-31" name="date" value="${day}" aria-label="Data"><div class="actions"><button class="primary">Ver dia</button></div></form>`);break
@@ -213,7 +221,9 @@ document.addEventListener('click',e=>{
  else if(count(i)===planOn(i,day).length)toast('Rotina da '+names[i].toLowerCase()+' completa!')
  break}
  case 'filter':filter=f;draw();break
- case 'quiz':q={area:0,washDays:[0,3],hair:4,skin:null,bodySkin:null,goal:0,...state.profile};stage=0;quiz();break
+ case 'quiz':q={area:0,washDays:[0,3],hair:4,skin:null,bodySkin:null,goal:0,...state.profile}
+ if(f==='hair'&&!hasHair(q.area))q.area=state.profile?[4,5,6][q.area]:3
+ stage=f==='hair'?quizSteps().indexOf('hair'):0;quiz();break
  case 'washDay':{
  const days=new Set(q.washDays)
  if(days.has(+n)){if(days.size===1){toast('Escolha pelo menos um dia.');break}days.delete(+n)}else days.add(+n)
@@ -245,7 +255,7 @@ document.addEventListener('click',e=>{
  const [title,text]=act==='delete'?['Excluir produto?',esc(displayName(find(id)))+' vai sair da prateleira e da rotina.']:act==='reset'?['Restaurar exemplo?','Todos os seus produtos, preferências, marcações e registros '+(account.user?'serão apagados da sua conta e de todos os seus aparelhos.':'deste navegador serão apagados.')]:['Excluir registro?','A anotação de '+showDate(day)+' será apagada.']
  pop(title,`<p>${text}</p><div class="actions"><button class="secondary" data-act="close">Cancelar</button><button class="primary" data-act="confirm" data-f="${act}" data-id="${id||''}">Confirmar</button></div>`);break}
  case 'confirm':
- if(f==='reset'){state=seed();day=today();go('home')}
+ if(f==='reset'){localStorage.removeItem(db+'.times');state=seed();day=today();go('home')}
  if(f==='delete'){state.products=state.products.filter(p=>p.id!==id);state.plan=state.plan.map(l=>l.filter(x=>x!==id))}
  if(f==='delLog')delete state.diary[day]
  finish('Alterações salvas.');break
@@ -255,6 +265,15 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{
  e.preventDefault()
  const form=e.target, data=Object.fromEntries(new FormData(form))
+ if(form.id==='times'){
+ const times=names.map((_,i)=>data['on'+i]?data['time'+i]:'')
+ if(e.submitter?.value==='calendar'){
+ if(!times.some(Boolean)){form.querySelector('output').textContent='Ative pelo menos um horário.';return}
+ exportTimes(times)
+ }
+ try{localStorage.setItem(db+'.times',JSON.stringify(times))}catch{form.querySelector('output').textContent='Não foi possível salvar neste navegador.';return}
+ modal.close();draw();toast(times.some(Boolean)?'Horários salvos neste navegador.':'Lembretes desativados neste navegador.')
+ }
  if(form.id==='date'){day=data.date;modal.close();draw()}
  if(form.id==='journal'){
  if(!data.feel&&!data.feelBody&&!data.feelHair&&!data.note.trim()){toast('Escolha uma opção ou escreva uma anotação.');return}
@@ -276,4 +295,45 @@ document.addEventListener('submit',e=>{
  }
 })
 modal.addEventListener('click',e=>{if(e.target!==modal)return;const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()})
+// Preferências locais, separadas dos dados sincronizados.
+function readTimes(){
+ try{
+ const t=JSON.parse(localStorage.getItem(db+'.times'))
+ if(Array.isArray(t)&&t.length===2)return t.map(x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x)?x:'')
+ }catch{}
+ return ['','']
+}
+function showReminders(){
+ const times=readTimes()
+ pop('Lembretes',`<form id="times">
+ <p>Escolha quando receber um aviso aqui na rotina. Os horários ficam neste navegador.</p>
+ ${names.map((name,i)=>`<div class="clockRow"><label><input type="checkbox" name="on${i}" ${times[i]?'checked':''}>${name}</label><input type="time" aria-label="Horário da ${name.toLowerCase()}" name="time${i}" required value="${times[i]||['08:00','20:00'][i]}"></div>`).join('')}
+ <p class="help">Para receber alertas com o site fechado, importe o arquivo na sua agenda. Altere ou exclua os eventos importados na própria agenda.</p>
+ <output role="status"></output>
+ <div class="actions"><button class="secondary" value="calendar">Salvar e baixar .ics</button><button class="primary">Salvar horários</button></div></form>`)
+}
+function updateReminder(){
+ const box=$('#due')
+ if(page!=='home'||!box)return
+ const now=new Date().toTimeString().slice(0,5)
+ const pending=readTimes().flatMap((t,i)=>t&&now>=t&&planOn(i,today()).some(id=>!state.checks[today()]?.[i+'-'+id])?[names[i]+' · '+t]:[])
+ box.innerHTML=pending.length?`<button class="link" data-act="today">Cuidados pendentes hoje · ${pending.join(' / ')}</button>`:''
+}
+window.addEventListener('focus',updateReminder)
+window.setInterval?.(updateReminder,30000)
+function exportTimes(times){
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Pele em Dia//Rotina//PT']
+ const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
+ times.forEach((t,i)=>{
+ if(!t)return
+ const start=t>new Date().toTimeString().slice(0,5)?today():shift(today(),1)
+ const title='Pele em Dia - '+names[i]
+ lines.push('BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@pele.lombada.app','DTSTAMP:'+stamp,
+ 'DTSTART:'+start.replaceAll('-','')+'T'+t.replace(':','')+'00','DURATION:PT10M','RRULE:FREQ=DAILY',
+ 'SUMMARY:'+title,'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:'+title,'END:VALARM','END:VEVENT')
+ })
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([[...lines,'END:VCALENDAR',''].join('\r\n')],{type:'text/calendar;charset=utf-8'}))
+ a.download='pele-em-dia.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
 draw()
