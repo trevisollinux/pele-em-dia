@@ -5,3 +5,7 @@ Thumbs.db
 node_modules/
 .openai/
 *.log
+__pycache__/
+.pytest_cache/
+.venv/
+data/stores.json

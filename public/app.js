@@ -33,7 +33,7 @@ const find=id=>state.products.find(p=>p.id===id)
 const checked=(i,id)=>!!state.checks[day]?.[i+'-'+id]
 const count=i=>state.plan[i].filter(id=>checked(i,id)).length
 function toast(msg){const t=$('#toast');t.textContent=msg;t.className='show';clearTimeout(timeout);timeout=setTimeout(()=>t.className='',2900)}
-function save(msg){try{localStorage.setItem(db,JSON.stringify(state));if(msg)toast(msg)}catch{toast('O navegador não conseguiu salvar as alterações neste dispositivo.')}}
+function save(msg){try{localStorage.setItem(db,JSON.stringify(state));queueSync();if(msg)toast(msg)}catch{toast('O navegador não conseguiu salvar as alterações neste dispositivo.')}}
 function draw(){
  $('nav').innerHTML=[['home','calendar','Minha rotina'],['shelf','shelf','Prateleira'],['diary','book','Diário']].map(([k,icon,label])=>`<button data-act="${k}" ${page===k?'class="active" aria-current="page"':''}>${ic(icon,21)}${label}</button>`).join('')
  $('.profile').innerHTML=`<span>${ic('user',19)}</span>Meu perfil${ic('down',16)}`
@@ -157,7 +157,7 @@ function place(i,id,old){
 }
 function profile(){
  let p=state.profile
- pop('Meu perfil',`<p>${p?[areas[p.area],skinLabel(p),goals[p.goal]].join(' · '):'Você está explorando uma rotina de exemplo. Personalize as etapas para o seu dia a dia.'}</p><p class="help">As informações deste diário ficam só neste navegador.</p><div class="actions"><button data-act="quiz" class="primary">${ic('sliders')}Personalizar rotina</button></div><div class="bottom"><button class="link" data-act="shareLink">Compartilhar o app</button><button class="link" data-act="reset">Restaurar exemplo</button></div>`)
+ pop('Meu perfil',`<p>${p?[areas[p.area],skinLabel(p),goals[p.goal]].join(' · '):'Você está explorando uma rotina de exemplo. Personalize as etapas para o seu dia a dia.'}</p><div class="actions"><button data-act="quiz" class="primary">${ic('sliders')}Personalizar rotina</button></div>${accountPanel()}<div class="bottom"><button class="link" data-act="shareLink">Compartilhar o app</button><button class="link" data-act="reset">Restaurar exemplo</button></div>`)
 }
 document.addEventListener('click',e=>{
  const btn=e.target.closest('[data-act]')
@@ -203,14 +203,14 @@ document.addEventListener('click',e=>{
  case 'pic':editing.img=+n;modal.querySelectorAll('.pic').forEach(b=>{b.classList.toggle('selected',b===btn);b.setAttribute('aria-pressed',b===btn)});break
  case 'slot':editing.slots[i]=!editing.slots[i];btn.classList.toggle('selected');btn.setAttribute('aria-pressed',editing.slots[i]);break
  case 'delete':case 'reset':case 'delLog':{
- const [title,text]=act==='delete'?['Excluir produto?',esc(displayName(find(id)))+' vai sair da prateleira e da rotina.']:act==='reset'?['Restaurar exemplo?','Todos os seus produtos, preferências, marcações e registros deste navegador serão apagados.']:['Excluir registro?','A anotação de '+showDate(day)+' será apagada.']
+ const [title,text]=act==='delete'?['Excluir produto?',esc(displayName(find(id)))+' vai sair da prateleira e da rotina.']:act==='reset'?['Restaurar exemplo?','Todos os seus produtos, preferências, marcações e registros '+(account.user?'serão apagados da sua conta e de todos os seus aparelhos.':'deste navegador serão apagados.')]:['Excluir registro?','A anotação de '+showDate(day)+' será apagada.']
  pop(title,`<p>${text}</p><div class="actions"><button class="secondary" data-act="close">Cancelar</button><button class="primary" data-act="confirm" data-f="${act}" data-id="${id||''}">Confirmar</button></div>`);break}
  case 'confirm':
  if(f==='reset'){state=seed();day=today();go('home')}
  if(f==='delete'){state.products=state.products.filter(p=>p.id!==id);state.plan=state.plan.map(l=>l.filter(x=>x!==id))}
  if(f==='delLog')delete state.diary[day]
  finish('Alterações salvas.');break
- case 'about':pop('Sobre o Pele em Dia','<p>Um diário de skincare para organizar produtos e acompanhar seus cuidados. A rotina inicial é um exemplo. O catálogo reúne uma seleção de produtos, sem atualização automática pelas marcas. A inclusão de um produto não é uma recomendação de uso. As sugestões seguem as escolhas do questionário e não fazem diagnóstico ou avaliação de fórmulas.</p><p>Para tratamentos, siga a orientação do seu dermatologista. <a href="https://www.aad.org/public/everyday-care/skin-care-basics/care/skin-care-budget" target="_blank" rel="noopener">Guia básico da Academia Americana de Dermatologia</a>.</p><p>Seu perfil, as marcações e as anotações ficam neste navegador, sem sincronização. Quem usar este navegador poderá ver os dados. Para apagá-los, abra Meu perfil e selecione Restaurar exemplo.</p>');break
+ case 'about':pop('Sobre o Pele em Dia','<p>Um diário de skincare para organizar produtos e acompanhar seus cuidados. A rotina inicial é um exemplo. O catálogo reúne uma seleção de produtos, sem atualização automática pelas marcas. A inclusão de um produto não é uma recomendação de uso. As sugestões seguem as escolhas do questionário e não fazem diagnóstico ou avaliação de fórmulas.</p><p>Para tratamentos, siga a orientação do seu dermatologista. <a href="https://www.aad.org/public/everyday-care/skin-care-basics/care/skin-care-budget" target="_blank" rel="noopener">Guia básico da Academia Americana de Dermatologia</a>.</p><p>'+(account.user?'Seu perfil, as marcações e as anotações ficam neste navegador e na sua conta.':'Seu perfil, as marcações e as anotações ficam só neste navegador.')+' Quem usar este navegador poderá ver os dados. Para apagá-los, abra Meu perfil.'+(account.api?' <a href="privacidade">Política de privacidade</a>.':'')+'</p>');break
  }
 })
 document.addEventListener('submit',e=>{

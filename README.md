@@ -19,18 +19,42 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | `index.html`, `style.css` | Página e estilos responsivos |
 | `app.js` | Rotina, preferências, prateleira e diário |
 | `skin.js` | Questionário de quatro perguntas e estimativa de tipo de pele |
-| `catalog.js` | Seleção inicial de 275 produtos de 56 marcas |
+| `catalog.js` | Catálogo gerado por `tools/catalog.py` |
 | `picker.js` | Busca, filtros e seleção de produtos |
 | `goals.js` | Dias seguidos, metas e compartilhamento |
+| `account.js` | Login, sincronização e exclusão da conta |
+| `sw.js`, `app.webmanifest` | Instalação no celular e uso sem internet |
 | `compartilhar.jpg` | Prévia do link em redes sociais e mensagens |
 
 As imagens e fontes estão em `public/`. As licenças das fontes acompanham os arquivos em `caveat.txt`, `dm-sans.txt` e `fraunces.txt`.
 
-## Dados e limites
+## Servidor
 
-As informações ficam no armazenamento local do navegador, na chave `peleemdia.diario.v1`. Cada endereço de hospedagem tem seu próprio armazenamento. As anotações e os dados de uso da versão original não acompanham o código.
+`server/app.py` entrega o site e guarda o diário de quem entra com o Google. Sem ele, o app funciona só no navegador.
 
-O catálogo é estático e as ilustrações são representativas. O questionário apresenta uma estimativa sem valor diagnóstico. As sugestões não avaliam fórmulas ou interações entre produtos.
+Para desenvolver com um login simulado, com PostgreSQL disponível:
+
+```sh
+pip install -r server/requirements.txt
+DATABASE_URL=postgresql://... python -m tests.dev_server
+```
+
+| Variável | Uso |
+| --- | --- |
+| `DATABASE_URL`, `SECRET_KEY`, `PUBLIC_URL` | Obrigatórias |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Login. O retorno autorizado é `PUBLIC_URL/api/auth/callback` |
+| `CONTACT_EMAIL` | Contato na política de privacidade |
+
+O diário fica sempre no aparelho, na chave `peleemdia.diario.v1`, e é copiado para a conta. Cada gravação informa a versão em que se baseou. Se outro aparelho gravou antes, o app junta as duas e tenta de novo, sem descartar anotações.
+
+## Catálogo
+
+```sh
+python3 tools/catalog.py fetch   # lê as lojas oficiais e grava data/stores.json, fora do Git
+python3 tools/catalog.py build   # gera public/catalog.js
+```
+
+As marcas sem loja legível usam `data/curated.json`. As ilustrações são representativas. O questionário apresenta uma estimativa sem valor diagnóstico, e as sugestões não avaliam fórmulas ou interações entre produtos.
 
 ## Hospedagem
 
