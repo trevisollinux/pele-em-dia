@@ -206,7 +206,7 @@ function cenario(){
  E.meus={creme:catalog.find(p=>p.brand==='CeraVe'&&p.step===2),sol:catalog.find(p=>p.step===3&&/anthelios/i.test(p.name))||catalog.find(p=>p.step===3)}
  E.hist=['Confortável','Ressecada','Ressecada','Confortável','Ressecada','Confortável']
 }
-const lista=(noite=E.noite)=>ordem[+noite].filter(k=>E.areas.includes(passos[k].area)&&(passos[k].area!==2||E.lavar===true))
+let lista=(noite=E.noite)=>ordem[+noite].filter(k=>E.areas.includes(passos[k].area)&&(passos[k].area!==2||E.lavar===true))
 const chave=k=>+E.noite+k, feito=k=>!!E.feito[chave(k)]
 const marcar=(k,v=true)=>{if(v)E.feito[chave(k)]=1;else delete E.feito[chave(k)]}
 const faltam=()=>lista().filter(k=>!feito(k))
