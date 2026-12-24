@@ -37,10 +37,12 @@ function partLabel(p,key){
  if(v==null)return 'ainda não informada'
  return (v===5?'tipo indefinido':list[v].toLowerCase())+(p[sensitive]&&v!==4?', com sinais de sensibilidade':'')
 }
-function profileLines(p){return [hasFace(p.area)&&['Pele do rosto',partLabel(p,'skin')],hasBody(p.area)&&['Pele do corpo',partLabel(p,'bodySkin')],hasHair(p.area)&&['Cabelo',hairTypes[p.hair].toLowerCase()],hasHair(p.area)&&['Lavagem',joinList(p.washDays.map(i=>weekdays[i]))],['Prioridade',goals[p.goal].toLowerCase()]].filter(Boolean)}
+function profileLines(p){return [hasFace(p.area)&&['Pele do rosto',partLabel(p,'skin')],hasBody(p.area)&&['Pele do corpo',partLabel(p,'bodySkin')],...(hasHair(p.area)?hairLines(p):[]),p.area!==3&&['Prioridade',goals[p.goal].toLowerCase()]].filter(Boolean)}
 const profileList=p=>`<dl class="facts">${profileLines(p).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`
 // Perfis antigos tinham um só tipo de pele. Se era só do corpo, ele passa para o campo do corpo.
+// A primeira versão do cabelo guardava só a curvatura e os dias de lavagem.
 function upgradeProfile(p){
+ if(hasHair(p?.area)&&!p.strands)return {...hairDefaults,...p,hairStart:monday(today())}
  if(!p||p.area!==1||p.bodySkin!=null)return p
  const {skin,sensitive,...rest}=p
  return {...rest,skin:null,sensitive:false,bodySkin:skin===2?5:skin??5,bodySensitive:!!sensitive}
@@ -61,6 +63,6 @@ function skinQuiz(){
  const [title,items]=questions[stepQuiz]
  pop(title,`<div class="quizTrack" aria-hidden="true">${questions.map((_,j)=>`<i class="${j<=stepQuiz?'filled':''}"></i>`).join('')}</div>
  <p class="help">Escolha a resposta mais próxima do seu dia a dia.</p>
- <div class="options skinOptions">${items.map((v,j)=>`<button data-act="skinChoice" data-n="${j}" aria-pressed="${answers[stepQuiz]===j}" class="option ${answers[stepQuiz]===j?'selected':''}">${v}${answers[stepQuiz]===j?ic('check'):''}</button>`).join('')}</div>
+ <div class="options tight">${items.map((v,j)=>`<button data-act="skinChoice" data-n="${j}" aria-pressed="${answers[stepQuiz]===j}" class="option ${answers[stepQuiz]===j?'selected':''}">${v}</button>`).join('')}</div>
  <div class="bottom"><button class="link" data-act="prevSkin">Voltar</button><button class="link" data-act="skipSkin">Seguir sem definir</button></div>`,over)
 }

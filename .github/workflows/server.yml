@@ -23,6 +23,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
+      - run: node --test tests/hair.test.mjs
       - run: pip install -r server/requirements.txt pytest==9.2.0
       - run: python -m pytest -q tests
         env:

@@ -7,8 +7,11 @@ CASES = [
     ("Loção Hidratante Corporal Wild Radiance", 5), ("Sabonete Líquido Corporal", 4), ("Photoage Corpo FPS 50", 6),
     ("Creme Clareador para Olhos", 9), ("Lip Sleeping Mask", 7), ("Super Volcanic Pore Clay Mask – Deep Cleanse & Clear", 10),
     ("Sabonete Hialurônico + Aloe Vera + Niacinamida", 0), ("Advanced Snail 92 All in One Cream_CPNP", 2),
-    ("Kit Pele Oleosa", None), ("Sérum PDRN + Protetor Oil Control", None), ("Batom Matte Rosa", None), ("Shampoo Antiqueda", None),
+    ("Kit Pele Oleosa", None), ("Sérum PDRN + Protetor Oil Control", None), ("Batom Matte Rosa", None), ("Shampoo Antiqueda", 11),
     ("Watermelon Glow Toner Mini", None), ("Pantufa Rosa", None),
+    ("Condicionador Hidratação Profunda", 12), ("Máscara Capilar Reconstrutora", 13), ("Creme para Pentear Cachos Definidos", 14),
+    ("Óleo Capilar de Argan", 15), ("Ampola Capilar de Tratamento", 16), ("Shampoo e Condicionador Babosa", None), ("Escova de Cabelo", None),
+    ("Banho de Creme Pós-Química", 13), ("Fitocondicionador Reparador Argan", 12),
 ]
 
 

@@ -46,15 +46,27 @@ SOURCES = {
     "AXIS-Y": (1, "shopify", "https://www.axis-y.com"),
     "Glow Recipe": (2, "shopify", "https://www.glowrecipe.com"),
     "Weleda": (2, "vtex", "https://www.weleda.com.br"),
+    "Lola From Rio": (0, "shopify", "https://www.lolacosmetics.com.br"),
+    "Apse": (0, "shopify", "https://www.apsecosmetics.com.br"),
+    "Yenzah": (0, "shopify", "https://www.yenzah.com.br"),
+    "Bio Extratus": (0, "vtex", "https://www.bioextratus.com.br"),
+    "Eico": (0, "vtex", "https://www.eico.com.br"),
+    "Vizcaya": (0, "vtex", "https://www.vizcaya.com.br"),
+    "Phytoervas": (0, "vtex", "https://www.phytoervas.com.br"),
+    "Gota Dourada": (0, "shopify", "https://www.gotadourada.com.br"),
+    "Pantene": (2, "shopify", "https://www.pantene.com.br"),
+    "Moroccanoil": (2, "shopify", "https://www.moroccanoil.com"),
+    "DevaCurl": (2, "shopify", "https://www.devacurl.com"),
 }
 
 # Categorias iguais às de stepTypes em public/app.js.
 CLEANSE, SERUM, MOISTURIZE, SUN, BODY_WASH, BODY_CREAM, BODY_SUN, OTHER, TONER, EYES, MASK = range(11)
+SHAMPOO, CONDITIONER, HAIR_MASK, STYLER, HAIR_OIL, HAIR_CARE = range(11, 17)
 NOT_SKINCARE = re.compile(
     r"\b(kits?|combos?|bundles?|sets?|duos?|duplas?|trios?|quartetos?|1 ?\+ ?1|2 ?\+ ?1|essentials|stack|vault|topper|advent|collection|bojagi|packs? of|pack|leve \d|compre|rotinas?|routine|gifts?|gwp|presente|brindes?|mimo|cards?|vale|samples?|amostras?|sachets?|mini|minis|travel|deluxe|trial|refil|refis|refill|"
     r"batom|batons|gloss|lipstick|lip ?tint|tint|blush|contorno|bronzer|iluminador|highlighter|corretivos?|concealer|base|foundation|cushion|tinted|plumper|po compacto|po solto|po facial|powder pact|paletas?|palettes?|sombras?|eyeshadow|delineador|eyeliner|rimel|mascara (de|para) cilios|cilios|mascara de sobrancelha|sobrancelhas?|brow|lash|primer|fixador|maquiagem|makeup|demaquilante de|esmaltes?|unhas?|nail|"
     r"pincel|pinceis|brush|esponjas?|sponge|puff|necessaire|bolsa|bag|pouch|tote|headband|faixa|toalhas?|towel|espelho|mirror|pinca|curvex|escova|organizador|chaveiro|keyring|garrafa|camiseta|merch|sticker|device|booster pro|age-r|gua sha|roller|spatula|espatula|tools?|acessorios?|case|holder|"
-    r"\w*shampoo|condicionador|conditioner|capilar|cabelos?|cachos|\w*condicionador|hair|scalp|leave.?in|pomada|barba|beard|perfumes?|colonia|cologne|fragrance|fragrancia|body splash|deo parfum|parfum|desodorante|deodorant|vela|candle|difusor|home spray|"
+    r"pomada|barba|beard|perfumes?|colonia|cologne|fragrance|fragrancia|body splash|deo parfum|parfum|desodorante|deodorant|vela|candle|difusor|home spray|"
     r"capsulas?|suplementos?|supplement|gummies|vitaminas? em|cha|pasta de dentes?|creme dental|dental|enxaguante|bucal|lubrificante|intim[oa]s?|bebes?|baby|calendula bebe|pes|foot|gotas|globulos|medicament\w*|comprimidos|profissional|protocolo|higienizacao|massagem|cachorro|travesseiro|pillow|flavor|sabor|halloween|mystery|treat|edition|top \d|saver|nenem|cheek|limpeza de pele|warranty|garantia|shipping|frete|insurance|protection plan|test|do not|hidden|duplicate|copy)\b"
 )
 SUN_WORDS = r"spf ?\d*|fps ?\d*|sunscreen|sunstick|sun (cream|serum|stick|lotion|milk|fluid|gel|essence|balm)|relief sun|suncream|protetor|filtro solar"
@@ -82,6 +94,23 @@ BODY = re.compile(r"\b(body|corpo|corporal|corporais|maos|hands?|banho|shower|es
 BODY_STEP = {CLEANSE: (BODY_WASH, 0), SUN: (BODY_SUN, 3), MOISTURIZE: (BODY_CREAM, 8), SERUM: (BODY_CREAM, 8)}
 
 
+# Cabelo: a palavra que decide a etapa também mostra que o produto é de cabelo.
+HAIR = re.compile(r"\b(\w*shampo+s?|co.?wash|\w*condicionador\w*|banho de creme|acondicionador|conditioner|capilar|capilares|cabelos?|cabello|cachos?|cachead[oa]s?|cresp[oa]s?|curls?|fios|hair|scalp|couro cabeludo|leave.?in|pentear|peinar|finalizador\w*|ativador|mousse|frizz|antifrizz|umectacao|day after|reconstrutor)\b")
+NOT_HAIR = re.compile(
+    r"\b(kits?|combos?|bundles?|sets?|duos?|duplas?|trios?|quartetos?|collection|gifts?|presente|brindes?|cards?|vale|amostras?|samples?|sache|sachets?|saches|mini|minis|travel|refil|refis|refill|leve \d|compre|\d ?x|\d+ (itens|produtos|unidades)|"
+    r"coloracao|colorante|tonalizante|tintura|tinta|descolorante|po descolorante|agua oxigenada|oxidante|ox|matizador de|henna|progressiva|alisante|alisamento|relaxamento|permanente|botox|selagem|redutor[ae]? de volume|emulsao reveladora|revelador|developer|toalhas?|touca|escovas?|brush|comb|pente|secador|dryer|iron|chapinha|prancha|difusor|diffuser|clip|scrunchie|necessaire|bolsa|bag|camiseta|garrafa|"
+    r"barba|beard|bigode|sobrancelhas?|cilios|corporal|corpo|body|maos|hand|labial|lip|facial|rosto|sabonete|soap|aromatizador|perfume|perfumado|fragrance|colonia|mist fragrance|desodorante|vela|candle|pet|cachorro|bebe|baby|capsulas?|suplemento|gummies|vitaminas? em|qrcode|display|expositor|teste|test|do not|copy|copia|massagem|crema|acondicionador|cabello|champu|mascarilla|anticaida|galao|bombona|lavatorio|profissional [35] ?l|liter|litro)\b"
+)
+HAIR_NOUNS = [(re.compile(pattern), step, img) for pattern, step, img in [
+    (r"\b(\w*shampo+s?|co.?wash)\b", SHAMPOO, 9),
+    (r"\b(mascaras?|supermascara|hair mask|mask|masque|mascarilla|banho de creme|creme de tratamento|creme de hidratacao)\b", HAIR_MASK, 10),
+    (r"\b(leave.?in|creme (para|de|p/) pentear|crema para peinar|pentear|finalizador\w*|ativador|gelatina|geleia|gel|mousse|spray|cera|pomada|day after|texturizador|hairspray|styling|styler|defrizante|antifrizz|protetor termico|heat|umidificador|reativador|cream)\b", STYLER, 8),
+    (r"\b(\w*condicionador\w*|acondicionador|conditioner)\b", CONDITIONER, 6),
+    (r"\b(oleo|oil|aceite|reparador de pontas|umectacao|manteiga)\b", HAIR_OIL, 7),
+    (r"\b(ampolas?|serum|tonico|tonic|reconstrutor|queratina|keratin|tratamento|treatment|tratamiento|fluido|scrub|esfoliante|acidificante|booster|concentrado|pre.?poo|pre.?shampoo|blindagem|balm|elixir)\b", HAIR_CARE, 1),
+]]
+
+
 def plain(text):
     text = unicodedata.normalize("NFD", text.replace("’", "'"))
     return "".join(c for c in text if not unicodedata.combining(c)).lower()
@@ -93,7 +122,7 @@ def tidy(name, brand):
     name = re.sub(r"\[[^\]]*\]|\([^)]*\)|【[^】]*】", " ", name)
     name = "".join(c for c in name if unicodedata.category(c) not in ("So", "Cs", "Co", "Cc", "Cf"))
     name = re.sub(r"\s(–|—|\|)\s.*$", " ", name)
-    name = re.sub(r"\b\d+([.,]\d+)?\s?(ml|g|gr|kg|oz|fl\.? ?oz\.?|un|unidades|pcs|pads|ea|sheets?)\b\.?|\b(elbo|cpnp)\b", " ", name, flags=re.I)
+    name = re.sub(r"\b\d+([.,]\d+)?\s?(ml|l|lt|litros?|g|gr|kg|oz|fl\.? ?oz\.?|un|unidades|pcs|pads|ea|sheets?)\b\.?|\b(elbo|cpnp)\b", " ", name, flags=re.I)
     name = re.sub(rf"^\s*{re.escape(brand)}\b[\s:|-]*|[\s:|-]*\b{re.escape(brand)}\s*$", " ", name, flags=re.I)
     if factor and "spf" not in name.lower():
         name += " " + factor[1]
@@ -108,6 +137,8 @@ def match(text, rules):
 def classify(name, category):
     """Devolve (etapa, ilustração) ou None quando o produto não é de skincare ou não foi reconhecido."""
     title, kind = plain(name).replace("_", " "), plain(category)
+    if HAIR.search(title):
+        return classify_hair(title)
     if NOT_SKINCARE.search(title) or NOT_SKINCARE.search(kind):
         return None
     # "Sérum X + Protetor Y" é um conjunto; "Sérum X + Niacinamida" é um produto só.
@@ -122,6 +153,18 @@ def classify(name, category):
     if found and (BODY.search(title) or BODY.search(kind)):
         return BODY_STEP.get(found[0], (OTHER, found[1]))
     return found
+
+
+def classify_hair(title):
+    # "Shampoo + Condicionador" e "Shampoo e Condicionador" são conjuntos.
+    found = [(rule.search(title), step, img) for rule, step, img in HAIR_NOUNS]
+    steps = {step for hit, step, _ in found if hit}
+    if NOT_HAIR.search(title) or (re.search(r"\+|/| e | & |, ", title) and {SHAMPOO, CONDITIONER} <= steps):
+        return None
+    if re.search(r"\bspray\b", title) and STYLER in steps and not steps & {SHAMPOO, HAIR_MASK, CONDITIONER}:
+        return STYLER, 11
+    # Leave-in e "creme para pentear" valem mais que "condicionador sem enxágue".
+    return next(((step, img) for hit, step, img in found if hit), None)
 
 
 def read(url):
@@ -168,6 +211,7 @@ def vtex(base):
         time.sleep(1)
 
 
+HAIR_BRANDS = {"Lola From Rio", "Apse", "Yenzah", "Bio Extratus", "Eico", "Vizcaya", "Phytoervas", "Gota Dourada", "Pantene", "Moroccanoil", "DevaCurl"}
 PLATFORMS = {"shopify": (shopify, "/products.json"), "vtex": (vtex, "/api/catalog_system/pub/products/search")}
 
 
@@ -195,7 +239,9 @@ def fetch(only):
 def from_store(brand, rows):
     chosen = {}
     for row in rows:
-        kind = classify(row["name"], row["category"])
+        name = row["name"]
+        # Em lojas só de cabelo, "Máscara Babosa" não traz a palavra que diria a área.
+        kind = classify(f"{name} capilar" if brand in HAIR_BRANDS and not BODY.search(plain(name).replace("banho de creme", "")) else name, row["category"])
         name = tidy(row["name"], brand)
         key = re.sub(r"[^a-z0-9]", "", plain(name))
         if kind and 4 <= len(name) <= 110 and key not in chosen:
@@ -211,11 +257,13 @@ def build():
         items = from_store(brand, stores.get(brand, []))
         if len(items) >= 3:
             brands[region][brand] = items
+    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
     encode = lambda value: json.dumps(value, ensure_ascii=False, separators=(",", ":"))
-    body = ",\n".join("{\n" + ",\n".join(f"{encode(b)}:{encode([f'{s:x}{i}{n}' for s, i, n in rows])}" for b, rows in group.items()) + "\n}" for group in brands)
+    body = ",\n".join("{\n" + ",\n".join(f"{encode(b)}:{encode([digits[s] + digits[i] + n for s, i, n in rows])}" for b, rows in group.items()) + "\n}" for group in brands)
     OUTPUT.write_text(
         "// Gerado por tools/catalog.py. Não edite à mão. Cada registro contém categoria, ilustração e nome.\n"
-        "// 0 limpeza, 1 sérum, 2 hidratação, 3 FPS, 4/5/6 corpo, 7 outros, 8 tônico, 9 olhos, a máscara.\n"
+        "// 0 limpeza, 1 sérum, 2 hidratação, 3 FPS, 4/5/6 corpo, 7 outros, 8 tônico, 9 olhos, a máscara,\n"
+        "// b shampoo, c condicionador, d máscara capilar, e finalizador, f óleo capilar, g tratamento capilar.\n"
         f"const catalogGroups={encode(GROUPS)}\nconst brands=[\n{body}\n]\n", "utf-8")
     print(sum(len(rows) for g in brands for rows in g.values()), "produtos de", sum(map(len, brands)), "marcas")
 

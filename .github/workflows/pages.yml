@@ -1,10 +1,10 @@
-# O app mudou para pele.lombada.app. O endereço antigo só redireciona.
-name: Publicar o redirecionamento do endereço antigo
+# O app mudou para pele.lombada.app. O endereço antigo redireciona, e /previa/ mostra a versão da main antes de ir ao ar.
+name: Publicar a prévia e o redirecionamento
 
 on:
   push:
     branches: [main]
-    paths: [moved/**, .github/workflows/pages.yml]
+    paths: [moved/**, public/**, tools/preview.sh, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - run: tools/preview.sh
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

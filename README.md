@@ -1,6 +1,6 @@
 # Pele em Dia
 
-Diário de skincare em português com calendário semanal, lista de cuidados de manhã e à noite, prateleira de produtos e registro diário.
+Diário de cuidados com rosto, corpo e cabelo, em português: rotina de manhã e à noite, cronograma capilar, prateleira de produtos e registro diário.
 
 ## Executar localmente
 
@@ -18,7 +18,9 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | --- | --- |
 | `index.html`, `style.css` | Página e estilos responsivos |
 | `app.js` | Rotina, preferências, prateleira e diário |
-| `skin.js` | Testes de rosto e corpo, resumo do perfil e dias de lavagem do cabelo |
+| `art.js` | Desenhos em SVG: embalagens, ícones e a fatia de laranja que marca o progresso |
+| `skin.js` | Testes de rosto e corpo e resumo do perfil |
+| `hair.js` | Perguntas do cabelo e cronograma capilar |
 | `care.js` | Dias de uso e validade dos produtos |
 | `catalog.js` | Catálogo gerado por `tools/catalog.py` |
 | `picker.js` | Busca, filtros e seleção de produtos |
@@ -27,7 +29,11 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | `sw.js`, `app.webmanifest` | Instalação no celular e uso sem internet |
 | `compartilhar.jpg` | Prévia do link em redes sociais e mensagens |
 
-As imagens e fontes estão em `public/`. As licenças das fontes acompanham os arquivos em `caveat.txt`, `dm-sans.txt` e `fraunces.txt`.
+As fontes são Besley e Libre Franklin, com as licenças em `besley.txt` e `franklin.txt`.
+
+## Identidade visual
+
+A referência é o rótulo de botica: verde herbário, pergaminho, marrom, cranberry e tons cítricos, molduras de canto recortado e letra Clarendon. Cada área tem uma cor: cranberry no rosto, verde no corpo e laranja no cabelo. A fatia de laranja é o símbolo do app, e cada gomo é um cuidado do dia. Coração, flor e rosa-claro ficam de fora.
 
 ## Servidor
 
@@ -60,6 +66,6 @@ As marcas sem loja legível usam `data/curated.json`. As ilustrações são repr
 
 ## Hospedagem
 
-O app fica em <https://pele.lombada.app/>. A cada push na `main`, o GitHub Actions testa e publica a imagem ARM64 em `ghcr.io/trevisollinux/pele-em-dia:<commit>`, e a troca de versão no servidor é manual. A prévia estática em <https://trevisollinux.github.io/pele-em-dia/previa/> é uma cópia de revisão em `moved/previa`, com armazenamento isolado e sem login. O endereço antigo, <https://trevisollinux.github.io/pele-em-dia/>, só redireciona, com os arquivos de `moved/`.
+O app fica em <https://pele.lombada.app/>. A cada push na `main`, o GitHub Actions testa e publica a imagem ARM64 em `ghcr.io/trevisollinux/pele-em-dia:<commit>`, e a troca de versão no servidor é manual. A prévia em <https://trevisollinux.github.io/pele-em-dia/previa/> mostra a versão da `main`, sem login e com dados separados. `tools/preview.sh` a monta a partir de `public/`. O endereço antigo, <https://trevisollinux.github.io/pele-em-dia/>, só redireciona, com os arquivos de `moved/`.
 
 Ao mudar de endereço, atualize as tags `og:url` e `og:image` em `public/index.html`.
