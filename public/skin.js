@@ -37,15 +37,21 @@ function partLabel(p,key){
  if(v==null)return 'ainda não informada'
  return (v===5?'tipo indefinido':list[v].toLowerCase())+(p[sensitive]&&v!==4?', com sinais de sensibilidade':'')
 }
-function profileLines(p){return [hasFace(p.area)&&['Pele do rosto',partLabel(p,'skin')],hasBody(p.area)&&['Pele do corpo',partLabel(p,'bodySkin')],...(hasHair(p.area)?hairLines(p):[]),p.area!==3&&['Prioridade',goals[p.goal].toLowerCase()]].filter(Boolean)}
+function profileLines(p){return [hasFace(p.area)&&['Pele do rosto',partLabel(p,'skin')],hasBody(p.area)&&['Pele do corpo',partLabel(p,'bodySkin')],...(hasHair(p.area)?hairLines(p):[]),p.area!==3&&['Rotina de pele',goals[p.goal].toLowerCase()+(p.gentle?', sem fragrância':'')]].filter(Boolean)}
 const profileList=p=>`<dl class="facts">${profileLines(p).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`
-// Perfis antigos tinham um só tipo de pele. Se era só do corpo, ele passa para o campo do corpo.
-// A primeira versão do cabelo guardava só a curvatura e os dias de lavagem.
+// Atualiza perfis gravados por versões anteriores.
 function upgradeProfile(p){
- if(hasHair(p?.area)&&!p.strands)return {...hairDefaults,...p,hairStart:monday(today())}
- if(!p||p.area!==1||p.bodySkin!=null)return p
+ if(!p)return p
+ // A primeira versão do cabelo guardava só a curvatura e os dias de lavagem.
+ if(hasHair(p.area)&&!p.strands)p={...hairDefaults,...p,hairStart:monday(today())}
+ // "Cuidado suave" era uma das prioridades. Virou a preferência por produtos sem fragrância.
+ if(p.goal===2)p={...p,goal:0,gentle:true}
+ // Havia um só tipo de pele. Se era só do corpo, ele passa para o campo do corpo.
+ if(p.area===1&&p.bodySkin==null){
  const {skin,sensitive,...rest}=p
- return {...rest,skin:null,sensitive:false,bodySkin:skin===2?5:skin??5,bodySensitive:!!sensitive}
+ p={...rest,skin:null,sensitive:false,bodySkin:skin===2?5:skin??5,bodySensitive:!!sensitive}
+ }
+ return p
 }
 function startSkin(key){part=key;answers=[];stepQuiz=0;skinQuiz()}
 function skinQuiz(){

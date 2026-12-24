@@ -30,10 +30,10 @@ const count=(i,d=day)=>planOn(i,d).filter(id=>checked(i,id,d)).length
 function toast(msg){const t=$('#toast');t.textContent=msg;t.className='show';clearTimeout(timeout);timeout=setTimeout(()=>t.className='',2900)}
 function save(msg){try{localStorage.setItem(db,JSON.stringify(state));queueSync();if(msg)toast(msg)}catch{toast('O navegador não conseguiu salvar as alterações neste dispositivo.')}}
 function draw(){
- $('nav').innerHTML=[['home','routine','Rotina'],['hair','hair','Cabelo'],['shelf','shelf','Prateleira'],['diary','book','Diário']].map(([k,icon,label])=>`<button data-act="${k}" ${page===k?'class="active" aria-current="page"':''}>${ic(icon,22)}<span>${label}</span></button>`).join('')
+ $('nav').innerHTML=[['home','routine','Rotina'],['care','care','Cuidados'],['shelf','shelf','Prateleira'],['diary','book','Diário']].map(([k,icon,label])=>`<button data-act="${k}" ${page===k?'class="active" aria-current="page"':''}>${ic(icon,22)}<span>${label}</span></button>`).join('')
  $('.bell').innerHTML=ic('bell',22)
  $('.profile').innerHTML=ic('user',22)
- main.innerHTML=page==='home'?home():page==='shelf'?shelf():page==='hair'?hairPage():diary()
+ main.innerHTML=page==='home'?home():page==='shelf'?shelf():page==='care'?carePage():diary()
  updateReminder()
 }
 const mast=(title,sub='',action='',below='')=>`<section class="mast"><div class="wrap"><div class="mastTop"><div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div>${action}</div>${below}</div></section>`
@@ -100,21 +100,25 @@ function pop(title,content,over=''){
 }
 function finish(msg){if(isDone(today()))record(today());modal.close();save(msg);draw()}
 function go(next){modal.close();page=next;filter='Todos';draw();window.scrollTo(0,0)}
-const goals=['Rotina essencial','Hidratação extra','Cuidado suave']
-const descriptions=['Poucas etapas para o dia a dia.','Inclui um sérum facial ou uma loção corporal.','Prioriza produtos suaves e sem fragrância.']
+const goals=['Essencial','Completa']
+const descriptions=a=>['Limpeza, hidratação e proteção solar.','Soma '+joinList([...(hasFace(a)?['sérum','creme para os olhos','máscara semanal']:[]),...(hasBody(a)?['hidratação do corpo também de manhã']:[])])+'.']
 function tailor(){
- const {area,skin,bodySkin,goal}=q,am=[],pm=[]
+ const {area,skin,bodySkin,goal,gentle}=q,am=[],pm=[]
  const face=hasFace(area),body=hasBody(area),extra=goal===1
  const add=(when,id,step,name,img,forBody=false)=>{const p=product(id,stepTypes[step],name,img,forBody?'Corpo':'Rosto');if(when!==1)am.push(p);if(when!==0)pm.push(p)}
  if(face){
- const soft=q.sensitive||skin===4||goal===2,dry=skin===1,light=[2,3].includes(skin)
+ const soft=q.sensitive||skin===4||gentle,dry=skin===1,light=[2,3].includes(skin)
  add(2,'wash',0,soft?'Gel suave sem fragrância':dry?'Loção de limpeza suave':light?'Gel de limpeza leve':'Gel de limpeza suave',0)
- if(extra)add(0,'serum',1,soft?'Sérum hidratante sem fragrância':'Sérum hidratante',1)
+ if(extra){
+ add(1,'mask',10,soft?'Máscara hidratante sem fragrância':light?'Máscara de argila':'Máscara hidratante',5);pm.at(-1).days=[6]
+ add(2,'serum',1,soft?'Sérum hidratante sem fragrância':'Sérum hidratante',1)
+ add(1,'eyes',9,soft?'Creme para os olhos sem fragrância':'Creme para os olhos',4)
+ }
  add(2,'cream',2,soft?'Creme sem fragrância':dry?'Creme hidratante nutritivo':light?'Gel-creme hidratante':'Creme hidratante facial',2)
  add(0,'sun',3,soft?'Protetor sem fragrância FPS 50':light?'Protetor facial leve FPS 50':'Protetor facial FPS 50',3)
  }
  if(body){
- const soft=q.bodySensitive||bodySkin===4||goal===2,dry=bodySkin===1,rough=bodySkin===2,light=bodySkin===3
+ const soft=q.bodySensitive||bodySkin===4||gentle,dry=bodySkin===1,rough=bodySkin===2,light=bodySkin===3
  add(1,'bwash',4,soft?'Sabonete sem fragrância':dry||rough?'Sabonete cremoso suave':light?'Sabonete líquido de limpeza leve':'Sabonete corporal suave',12,true)
  add(extra||rough?2:1,'bcream',5,rough?(soft?'Creme corporal intensivo sem fragrância':'Creme corporal intensivo'):soft?'Loção sem fragrância':dry?'Creme corporal nutritivo':light?'Loção corporal leve':'Loção hidratante',8,true)
  add(0,'bsun',6,light?'Protetor corporal leve FPS 50':'Protetor FPS 50 nas áreas expostas',3,true)
@@ -131,7 +135,9 @@ function tailor(){
  }))
 }
 const hairFields=['hair','scalp','strands','wash']
-const quizSteps=()=>['area',...(hasFace(q.area)?['skin']:[]),...(hasBody(q.area)?['bodySkin']:[]),...(hasHair(q.area)?hairFields:[]),...(q.area===3?[]:['goal']),'result']
+// `scope` limita as perguntas a uma área, quando a pessoa ajusta só ela.
+let scope=''
+const quizSteps=()=>scope==='hair'?[...hairFields,'result']:scope?[scope,'goal','result']:['area',...(hasFace(q.area)?['skin']:[]),...(hasBody(q.area)?['bodySkin']:[]),...(hasHair(q.area)?hairFields:[]),...(q.area===3?[]:['goal']),'result']
 function quiz(){
  const steps=quizSteps(),field=steps[stage],last=field==='result',skinStep=skinParts[field],next=steps[stage+1]==='result'
  const doubt='Em dúvida? Escolha “Não sei dizer” para responder a quatro perguntas.'
@@ -141,15 +147,15 @@ function quiz(){
  title='Do que você quer cuidar?'
  html=`<p class="help">Marque uma ou mais áreas.</p><div class="options">${places.map((v,i)=>`<button data-act="place" data-n="${i}" ${pick(hasPlace(q.area,i),'option')}>${pic([2,8,9][i],v)}<span>${v}<small>${['Limpeza, hidratação e proteção solar.','Banho, hidratação e áreas expostas.','Lavagem e cronograma capilar.'][i]}</small></span><i class="box">${ic('check',16)}</i></button>`).join('')}</div>`
  }else if(skinStep){
- title=field==='bodySkin'&&!hasFace(q.area)?'Como é a pele do seu corpo?':skinStep.title
- const help=field==='skin'?(hasBody(q.area)?'Rosto e corpo podem ter tipos de pele diferentes. Comece pelo rosto. ':''):'Pense em como ela fica na maior parte do tempo. Pernas e cotovelos tendem a ressecar mais; costas e peito, a ter mais oleosidade. '
+ title=field==='bodySkin'&&(scope||!hasFace(q.area))?'Como é a pele do seu corpo?':skinStep.title
+ const help=field==='skin'?(hasBody(q.area)&&!scope?'Rosto e corpo podem ter tipos de pele diferentes. Comece pelo rosto. ':''):'Pense em como ela fica na maior parte do tempo. Pernas e cotovelos tendem a ressecar mais; costas e peito, a ter mais oleosidade. '
  html=`<p class="help">${help+doubt}</p><div class="options tight">${skinStep.list.map((v,i)=>`<button data-act="answer" data-field="${field}" data-n="${i}" ${pick(q[field]===i,'option')}><span>${v}</span></button>`).join('')}</div>`
  }else if(hairQuiz[field]){
  title=hairQuiz[field].title
  html=`<p class="help">${hairQuiz[field].help}</p>${hairQuestion(field)}`
  }else if(field==='goal'){
- title='Qual é a prioridade da pele?'
- html=`<p class="help">Você pode ajustar cada etapa depois.</p><div class="options">${goals.map((v,i)=>`<button data-act="answer" data-field="goal" data-n="${i}" ${pick(q.goal===i,'option')}><span>${v}<small>${descriptions[i]}</small></span></button>`).join('')}</div>`
+ title='Como você quer a rotina de pele?'
+ html=`<p class="help">Mais etapas não significam pele melhor. Escolha o que você consegue manter.</p><div class="options">${goals.map((v,i)=>`<button data-act="answer" data-field="goal" data-n="${i}" ${pick(q.goal===i,'option')}><span>${v}<small>${descriptions(q.area)[i]}</small></span></button>`).join('')}</div><button data-act="gentle" ${pick(!!q.gentle,'option apart')}><i class="box">${ic('check',16)}</i><span>Prefiro produtos sem fragrância</span></button>`
  }else{
  title='Sua rotina sugerida'
  const when=p=>p.turn?'Nos dias de '+treatments[p.turn].name.toLowerCase():p.days?daysLabel(p):''
@@ -174,7 +180,7 @@ function applyPlan(){
  shown=!state.plan[shown].length?1-shown:shown
  // Na primeira vez, os produtos do exemplo que ninguém editou saem da prateleira.
  if(first){const demo=seed().products;state.products=state.products.filter(p=>state.plan.flat().includes(p.id)||!demo.some(x=>same(x,p)))}
- const back=page==='hair'&&hasHair(q.area)?'hair':'home'
+ const back=page==='care'?'care':'home'
  finish('Sua rotina foi atualizada.');go(back)
 }
 const guide=['Espalhe com as pontas dos dedos, enxágue e seque sem esfregar.','Confira no rótulo quando e como usar o sérum.','Espalhe com suavidade, seguindo o rótulo.','Aplique nas áreas expostas antes de sair. Confira a reaplicação no rótulo.','Use durante o banho, conforme a embalagem.','Aplique após o banho, conforme o rótulo.','Cubra as áreas expostas e siga a reaplicação do rótulo.','Confira as instruções do fabricante para este produto.',,,,'Aplique no couro cabeludo e massageie com as pontas dos dedos.','Aplique da orelha para baixo e enxágue bem.','Aplique depois do shampoo, deixe agir pelo tempo do rótulo e enxágue antes do condicionador.','Espalhe nos fios úmidos, do meio para as pontas.','Use poucas gotas no comprimento e nas pontas.']
@@ -204,7 +210,7 @@ function editor(p,i,old,from){
 function place(i,id,old){
  let list=state.plan[i]
  if(old&&list.includes(old)){list[list.indexOf(old)]=id;return}
- const rank=p=>[0,1,2,3,4,5,6,1,0.5,1.5,1.75,7,9,8,10,11,12][stepTypes.indexOf(find(p).step)]
+ const rank=p=>[0,1,2,3,4,5,6,1,0.5,1.5,0.75,7,9,8,10,11,12][stepTypes.indexOf(find(p).step)]
  const ix=list.findIndex(x=>rank(x)>rank(id))
  list.splice(ix<0?list.length:ix,0,id)
 }
@@ -233,7 +239,7 @@ document.addEventListener('click',e=>{
  if(!btn)return
  const {act,id,d,f,n,old,field}=btn.dataset,i=btn.dataset.i===undefined?undefined:+btn.dataset.i
  switch(act){
- case 'home':case 'shelf':case 'diary':case 'hair':go(act);break
+ case 'home':case 'shelf':case 'diary':case 'care':go(act);break
  case 'reminders':showReminders();break
  case 'profile':profile();break
  case 'close':modal.close();break
@@ -257,8 +263,10 @@ document.addEventListener('click',e=>{
  case 'filter':filter=f;draw();break
  case 'quiz':
  q={area:0,...hairDefaults,skin:null,bodySkin:null,goal:0,...state.profile}
- if(f==='hair'&&!hasHair(q.area))q.area=state.profile?q.area+4:3
- stage=f==='hair'?quizSteps().indexOf('hair'):0;quiz();break
+ scope=f||''
+ if(scope)q.area=((state.profile?q.area+1:0)|{skin:1,bodySkin:2,hair:4}[scope])-1
+ stage=0;quiz();break
+ case 'gentle':if(q.gentle)delete q.gentle;else q.gentle=true;quiz();break
  case 'place':{
  const mask=q.area+1^1<<+n
  if(!mask){toast('Escolha pelo menos uma área.');break}

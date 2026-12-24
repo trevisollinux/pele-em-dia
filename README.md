@@ -21,6 +21,7 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | `art.js` | Desenhos em SVG: embalagens, ícones e a fatia de laranja que marca o progresso |
 | `skin.js` | Testes de rosto e corpo e resumo do perfil |
 | `hair.js` | Perguntas do cabelo e cronograma capilar |
+| `areas.js` | Página Cuidados, com rosto, corpo e cabelo |
 | `care.js` | Dias de uso e validade dos produtos |
 | `catalog.js` | Catálogo gerado por `tools/catalog.py` |
 | `picker.js` | Busca, filtros e seleção de produtos |

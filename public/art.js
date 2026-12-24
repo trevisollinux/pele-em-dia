@@ -1,7 +1,7 @@
 // Desenhos do app, todos em SVG. As cores vêm do CSS: cada área tem a sua.
 const icons={
  bell:'M6 10a6 6 0 0 1 12 0c0 4 1 5 2.5 7h-17C5 15 6 14 6 10M10 20.5q2 1.5 4 0',
- hair:'M4 21C8 17 3 4 12 4s4 13 8 17M12 8c-4 2 0 8-4 13M15 10c1 4-1 7 1.5 11M12 14q0 4-.5 7',
+ care:'M12 3c3.5 4.3 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.5-6.7 6-11ZM9 14.5a3 3 0 0 0 3 3',
  routine:'M5 4h14v17H5zM9 2.5v3m6-3v3M8.5 13l2.5 2.5 4.5-5',
  shelf:'M2 20.5h20M5 20V10h6v10M6.5 10V6h3v4M14 20l-1-13h7l-1 13M13.5 11h6',
  book:'M12 6.5C9.5 4.5 6 4.5 3 5v14c3-.5 6.5-.5 9 1.5 2.5-2 6-2 9-1.5V5c-3-.5-6.5-.5-9 1.5v14',

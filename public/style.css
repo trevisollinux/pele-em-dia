@@ -245,6 +245,21 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;margin:1px 0 0;flex-shr
 .clockRow+.help{margin-top:12px}
 output{color:var(--cranberry);font-weight:600}
 
+/* Cuidados por área */
+.areaTabs{display:grid;grid-template-columns:repeat(3,1fr);max-width:560px;margin-top:18px;border:1px solid var(--cidra);border-radius:4px}
+.areaTabs button{min-height:46px;font-weight:700}
+.areaTabs button+button{border-left:1px solid var(--cidra)}
+.areaTabs button:hover{text-decoration:underline}
+.areaTabs [aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.tips{border-top:2px solid var(--ink);margin-bottom:12px}
+.tips li{padding:11px 0;border-bottom:1px solid var(--rule)}
+.periods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 28px}
+.periods h3{display:flex;align-items:center;gap:8px;font-size:1.12rem;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.periods .sky{width:26px;height:26px}
+.periods li{padding:9px 0;border-bottom:1px solid var(--rule);line-height:1.3}
+.periods small{display:block;color:var(--soft);font-size:.88rem}
+.option.apart{margin-top:18px}
+
 /* Cronograma capilar */
 .chipTurn{display:inline-grid;place-items:center;width:34px;height:34px;font:700 1.1rem/1 var(--display);flex-shrink:0}
 .chipTurn.turnS{box-shadow:inset 0 0 0 1.5px #bda686}

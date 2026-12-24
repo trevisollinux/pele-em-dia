@@ -1,4 +1,4 @@
-// Cabelo: perguntas, cronograma capilar e página própria.
+// Cabelo: perguntas e cronograma capilar.
 // O cronograma distribui três tratamentos nos dias de lavagem, em um ciclo de quatro semanas.
 // Reconstrução (R) tem intervalo mínimo de 14 dias, porque proteína em excesso endurece o fio e favorece a quebra.
 // Referência: https://elle.com.br/beleza/cronograma-capilar
@@ -65,26 +65,21 @@ function washLine(){
  const t=treatments[treatmentOn(d)]
  return `<button class="lineLink" data-act="hair"><span><b>${d===day?'Dia de lavar o cabelo':'Próxima lavagem: '+(d===shift(today(),1)?'amanhã':showDate(d,{weekday:'long'}).toLowerCase())}</b><small>${t?t.name+' · '+t.gives.toLowerCase():'Lavagem simples, sem máscara'}</small></span>${ic('right',18)}</button>`
 }
-function hairPage(){
+function hairBody(){
  const p=state.profile
- if(!hasHair(p?.area))return mast('Cabelo','Um cronograma feito para o seu fio.')+`<div class="wrap body"><section class="label verde big"><h2>Monte seu cronograma capilar</h2><p>Conte como são seus fios e em que dias você lava. O app distribui hidratação, nutrição e reconstrução ao longo do mês.</p><button class="primary" data-act="quiz" data-f="hair">Montar meu cronograma</button></section>
- <h2 class="section">O que cada tratamento faz</h2>${legend()}${hairShelf()}</div>`
+ if(!hasHair(p?.area))return `<section class="label verde big"><h2>Monte seu cronograma capilar</h2><p>Conte como são seus fios e em que dias você lava. O app distribui hidratação, nutrição e reconstrução ao longo do mês.</p><button class="primary" data-act="quiz" data-f="hair">Montar meu cronograma</button></section>
+ <h2 class="section">O que cada tratamento faz</h2>${legend()}${areaShelf('Cabelo')}`
  const next=nextWash(),code=treatmentOn(next),t=treatments[code],start=monday(today())
  const steps=state.plan[p.washAt].map(find).filter(x=>x?.area==='Cabelo'&&planOn(p.washAt,next).includes(x.id))
- return mast('Cabelo',hairSummary(p),`<button class="onDark" data-act="quiz" data-f="hair">${ic('sliders',18)}Ajustar</button>`)+`<div class="wrap body">
- <section class="label turn${code==='.'?'S':code} big"><p class="over">Próxima lavagem · ${relativeDay(next).toLowerCase()}</p><h2>${t?t.name:'Lavagem simples'}</h2><p>${t?t.gives+'. '+t.when:'Só shampoo, condicionador e finalizador. Os fios também precisam de descanso entre as máscaras.'}</p>
+ return `<section class="label turn${code==='.'?'S':code} big"><p class="over">Próxima lavagem · ${relativeDay(next).toLowerCase()}</p><h2>${t?t.name:'Lavagem simples'}</h2><p>${t?t.gives+'. '+t.when:'Só shampoo, condicionador e finalizador. Os fios também precisam de descanso entre as máscaras.'}</p>
  ${steps.length?`<ol>${steps.map(s=>`<li>${esc(s.step)}<small>${esc(displayName(s))}</small></li>`).join('')}</ol>`:''}</section>
- <h2 class="section">Seu cronograma</h2><p class="help">Lavagem ${washLabel(p)}. Marque as etapas em Rotina.</p>
+ <h2 class="section">Seu cronograma</h2><p class="help">${hairSummary(p)} Lavagem ${washLabel(p)}.</p>
  <div class="cycle">${[0,1,2,3].map(w=>{const from=shift(start,w*7);return `<div class="weekRow"><span>${w?dayMonth(from)+' a '+dayMonth(shift(from,6)):'Esta semana'}</span><ul>${p.washDays.map(n=>{const d=shift(from,n),c=treatmentOn(d),name=treatments[c]?.name||'Lavagem simples';return `<li class="${d<today()?'past':''}"><small>${weekdays[n]} ${dateObj(d).getDate()}</small><b class="chipTurn turn${c==='.'?'S':c}" title="${name}"><span aria-hidden="true">${c==='.'?'–':c}</span><span class="sr">${name}</span></b></li>`}).join('')}</ul></div>`}).join('')}</div>
  ${legend()}
- <p class="help">O intervalo da reconstrução é de pelo menos 14 dias, porque <a href="https://elle.com.br/beleza/cronograma-capilar" target="_blank" rel="noopener">proteína em excesso deixa o fio rígido e mais propenso a quebrar</a>. Queda, coceira ou descamação que não passam pedem um dermatologista.</p>${hairShelf()}</div>`
+ <p class="help">O intervalo da reconstrução é de pelo menos 14 dias, porque <a href="https://elle.com.br/beleza/cronograma-capilar" target="_blank" rel="noopener">proteína em excesso deixa o fio rígido e mais propenso a quebrar</a>. Queda, coceira ou descamação que não passam pedem um dermatologista.</p>${areaShelf('Cabelo')}`
 }
 const dayMonth=d=>dateObj(d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})
 const legend=()=>`<dl class="legend">${Object.entries(treatments).map(([k,t])=>`<div><dt><b class="chipTurn turn${k}" aria-hidden="true">${k}</b>${t.name}</dt><dd>${t.gives}. ${t.when}</dd></div>`).join('')}</dl>`
-function hairShelf(){
- const items=state.products.filter(p=>p.area==='Cabelo')
- return `<div class="sectionHead"><h2 class="section">Produtos de cabelo</h2><button class="secondary" data-act="new" data-f="Cabelo">${ic('plus',18)}Adicionar</button></div>${items.length?shelfGrid(items):'<p class="empty">Nenhum produto de cabelo ainda.</p>'}`
-}
 // Etapas do questionário que tratam do cabelo.
 const hairQuiz={
  hair:{title:'Como é o seu cabelo?',help:'Pense nos fios secos, sem produto nem secador.'},
