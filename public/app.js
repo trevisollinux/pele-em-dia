@@ -37,7 +37,7 @@ function draw(top){
  $('meta[name=theme-color]').content=night?'#e0ccab':'#ebe6db'
  main.innerHTML=(pages[page]||home)()
  $('nav').innerHTML=tabs.map(([k,icon,t])=>`<button data-act="go" data-f="${k}" data-focus="nav${k}" ${tab===k?'aria-current="page"':''}>${ic(icon)}${t}</button>`).join('')
- setFloats(page==='home'?3+count(shown):2)
+ globalThis.setFloats?.(page==='home'?3+count(shown):2)
  fresh=''
  if(top)scrollTo(0,0)
  if(focus&&!modal.open)$(`[data-focus="${focus}"]`)?.focus({preventScroll:true})
