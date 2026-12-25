@@ -96,10 +96,11 @@ function accountPanel(){
  ${login?`<div class="actions"><button class="secondary" data-act="signIn">${googleIcon}Continuar com o Google</button></div>`:''}<div class="bottom"><button class="link" data-act="exportData">Baixar meus dados</button></div>`
 }
 // Link de afiliado. Só aparece quando o servidor informa o código e o produto tem marca.
+// Fica fora do app instalado: a Amazon proíbe links em programas instaláveis sem aprovação dela.
 function buyLink(p){
- if(!account.amazon||!p.brand)return ''
+ if(!account.amazon||!p.brand||navigator.standalone||matchMedia('(display-mode: standalone)').matches)return ''
  const url='https://www.amazon.com.br/s?k='+encodeURIComponent(p.brand+' '+p.name)+'&tag='+encodeURIComponent(account.amazon)
- return `<div class="actions"><a class="secondary buy" href="${esc(url)}" target="_blank" rel="noopener nofollow sponsored">Procurar na Amazon</a></div><p class="help">Link de afiliado: podemos receber comissão, sem custo extra para você.</p>`
+ return `<div class="actions"><a class="secondary buy" href="${esc(url)}" target="_blank" rel="noopener nofollow sponsored">Procurar na Amazon</a></div><p class="help">Como participante do Programa de Associados da Amazon, sou remunerado pelas compras qualificadas efetuadas. Você não paga nada a mais por isso.</p>`
 }
 function signIn(){
  // O Google recusa o login dentro do navegador embutido de redes sociais.
