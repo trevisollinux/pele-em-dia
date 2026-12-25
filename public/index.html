@@ -3,45 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#344633">
+<meta name="theme-color" content="#ebe6db">
 <title>Pele em Dia • Rotina de pele e cabelo</title>
-<meta name="description" content="Monte sua rotina de pele e cabelo, marque os cuidados da manhã e da noite e acompanhe suas mudanças no diário.">
+<meta name="description" content="Sua rotina de pele e cabelo, de manhã e à noite. Marque os cuidados e acompanhe as mudanças no diário.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pele em Dia">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Pele em Dia • Rotina de pele e cabelo">
-<meta property="og:description" content="Monte sua rotina de pele e cabelo, marque os cuidados da manhã e da noite e acompanhe suas mudanças no diário.">
+<meta property="og:description" content="Sua rotina de pele e cabelo, de manhã e à noite. Marque os cuidados e acompanhe as mudanças no diário.">
 <meta property="og:url" content="https://pele.lombada.app/">
 <meta property="og:image" content="https://pele.lombada.app/compartilhar.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Pele em Dia, rotina de rosto, corpo e cabelo">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="fatia.svg">
-<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="pepino-32.png">
+<link rel="apple-touch-icon" href="pepino-180.png">
 <link rel="manifest" href="app.webmanifest">
-<link rel="preload" as="font" type="font/woff2" href="besley.woff2" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="franklin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="livvic-400.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="livvic-600.woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><div class="wrap bar">
-<button data-act="home" class="brand" aria-label="Pele em Dia, início"><img src="fatia.svg" alt="">Pele em Dia</button>
-<nav aria-label="Navegação principal"></nav>
-<button class="tool bell" data-act="reminders" aria-label="Lembretes"></button>
-<button class="tool profile" data-act="profile" aria-label="Meu perfil"></button>
-</div></header>
+<div id="water" aria-hidden="true"><canvas></canvas></div>
+<div id="float" aria-hidden="true"></div>
 <main></main>
-<footer class="wrap"><span>Pele em Dia</span><button data-act="about">Sobre o app e privacidade</button></footer>
+<nav aria-label="Menu"></nav>
 <dialog aria-labelledby="modalTitle"></dialog>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" role="status"></div>
+<div id="live" class="sr" role="status"></div>
+<script src="base.js"></script>
 <script src="art.js"></script>
+<script src="water.js"></script>
 <script src="catalog.js"></script>
-<script src="skin.js"></script>
 <script src="picker.js"></script>
-<script src="care.js"></script>
+<script src="skin.js"></script>
 <script src="hair.js"></script>
-<script src="areas.js"></script>
+<script src="care.js"></script>
+<script src="suggest.js"></script>
 <script src="goals.js"></script>
 <script src="app.js"></script>
 <script src="account.js"></script>

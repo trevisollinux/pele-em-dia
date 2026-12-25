@@ -32,18 +32,11 @@ function skinResult(a){
  if(part==='bodySkin'&&skin===5&&score[1]+score[2]>=2)skin=1
  return {skin,sensitive:a[3]===1}
 }
-function partLabel(p,key){
- const {list,sensitive}=skinParts[key],v=p[key]
- if(v==null)return 'ainda não informada'
- return (v===5?'tipo indefinido':list[v].toLowerCase())+(p[sensitive]&&v!==4?', com sinais de sensibilidade':'')
-}
-function profileLines(p){return [hasFace(p.area)&&['Pele do rosto',partLabel(p,'skin')],hasBody(p.area)&&['Pele do corpo',partLabel(p,'bodySkin')],...(hasHair(p.area)?hairLines(p):[]),p.area!==3&&['Rotina de pele',goals[p.goal].toLowerCase()+(p.gentle?', sem fragrância':'')]].filter(Boolean)}
-const profileList=p=>`<dl class="facts">${profileLines(p).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`
 // Atualiza perfis gravados por versões anteriores.
 function upgradeProfile(p){
  if(!p)return p
  // A primeira versão do cabelo guardava só a curvatura e os dias de lavagem.
- if(hasHair(p.area)&&!p.strands)p={...hairDefaults,...p,hairStart:monday(today())}
+ if(hasHair(p.area)&&!p.strands)p={...hairDefaults,washDays:[0,3],...p,hairStart:monday(today())}
  // "Cuidado suave" era uma das prioridades. Virou a preferência por produtos sem fragrância.
  if(p.goal===2)p={...p,goal:0,gentle:true}
  // Havia um só tipo de pele. Se era só do corpo, ele passa para o campo do corpo.
@@ -53,22 +46,64 @@ function upgradeProfile(p){
  }
  return p
 }
-function startSkin(key){part=key;answers=[];stepQuiz=0;skinQuiz()}
+// As dicas de pele seguem a Academia Americana de Dermatologia (AAD).
+const aad='https://www.aad.org/public/everyday-care/skin-care-basics/'
+const skinInfo={
+ Rosto:{key:'skin',sensitive:'sensitive',types:[
+ ['Confortável, sem excesso de brilho nem ressecamento.',['Limpe de manhã e à noite com um produto suave.','Hidrate com a pele ainda úmida.','Use protetor solar com FPS 30 ou mais.'],'care/skin-care-budget'],
+ ['Pode repuxar, descamar ou ficar áspera.',['Prefira creme a loção e passe com a pele ainda úmida.','Procure glicerina, ácido hialurônico ou manteiga de karité no rótulo.','Evite álcool e fragrância.'],'dry/dermatologists-tips-relieve-dry-skin'],
+ ['Mais oleosa na testa, no nariz e no queixo, mais seca nas bochechas.',['Procure “não comedogênico” no rótulo.','Hidrate com a pele ainda úmida e reforce onde repuxa.','Use protetor solar com FPS 30 ou mais.'],'care/skin-care-budget'],
+ ['Brilha em quase todo o rosto.',['Limpe até duas vezes por dia e depois de suar, sem esfregar.','Hidrate depois de limpar, mesmo com a pele oleosa.','Procure “oil-free” e “não comedogênico” no rótulo.'],'dry/oily-skin'],
+ ['Pode arder ou coçar com produtos comuns.',['Prefira produtos sem fragrância e sem álcool.','Lave com água morna, sem esfregar.','Usar poucos produtos ajuda a evitar irritação.'],'care/skin-care-budget'],
+ ['Ainda sem um padrão claro. Observe por alguns dias e responda de novo.',['Comece com limpeza suave, hidratante e protetor solar.','Usar poucos produtos facilita perceber o que muda.'],'care/skin-care-budget']]},
+ Corpo:{key:'bodySkin',sensitive:'bodySensitive',types:[
+ ['Confortável, mesmo sem hidratante.',['Prefira banho morno e curto.','Hidrate com a pele ainda úmida.','Passe protetor solar na pele que a roupa não cobre.'],'care/skin-care-budget'],
+ ['Repuxa ou fica esbranquiçada, principalmente depois do banho.',['Tome banho morno de 5 a 10 minutos.','Passe creme, em vez de loção, com a pele ainda úmida.','Evite sabonete desodorante e fragrância.'],'dry/dermatologists-tips-relieve-dry-skin'],
+ ['Áspera ou descamando, mesmo com hidratante.',['Tome banho morno de 5 a 10 minutos.','Passe creme ou pomada várias vezes ao dia.','Se não melhorar ou arder com o hidratante, procure um dermatologista.'],'dry/dermatologists-tips-relieve-dry-skin'],
+ ['Mais oleosa ou com espinhas, em geral nas costas e no peito.',['Lave depois de suar, sem esfregar.','Procure “oil-free” e “não comedogênico” no rótulo.','Se as espinhas incomodam ou doem, procure um dermatologista.'],'dry/oily-skin'],
+ ['Pode arder ou coçar com sabonetes e cremes comuns.',['Prefira produtos sem fragrância.','Evite sabonete desodorante e água muito quente.','Se o incômodo continuar, procure um dermatologista.'],'dry/dermatologists-tips-relieve-dry-skin'],
+ ['Ainda sem um padrão claro. Observe por alguns dias e responda de novo.',['Prefira banho morno e curto.','Hidrate com a pele ainda úmida.'],'care/skin-care-budget']]}
+}
+// Página da pele. Cada toque já ajusta as sugestões da rotina.
+const goals=['Essencial','Completa']
+const skinPick=['Normal','Seca','Mista','Oleosa','Sensível'],bodyPick=['Normal','Seca','Muito seca','Oleosa','Sensível']
+const skinLabel=p=>{const v=p?.skin;return v==null?'Contar como é a minha pele':v===5?'Rosto sem tipo definido':'Rosto: '+skins[v].toLowerCase()}
+function skinCard(area,title){
+ const info=skinInfo[area],p=state.profile,v=p?.[info.key],[about,tips,page]=info.types[v]||[]
+ return `<section class="card block"><h2>${title}</h2><div class="chips">${(area==='Corpo'?bodyPick:skinPick).map((t,n)=>chip(t,'skinSet',v===n,{f:info.key,n})).join('')}</div>
+ <button class="quiet" data-act="skinTest" data-f="${info.key}">${v===5?'Responder de novo':'Não sei dizer'}</button>
+ ${about?`<p>${about}${p[info.sensitive]&&v!==4?' Há também sinais de sensibilidade.':''}</p><ul class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ul><p class="help">Dicas gerais da <a href="${aad+page}" target="_blank" rel="noopener">Academia Americana de Dermatologia</a>, em inglês. Não substituem uma consulta.</p>`:''}</section>`
+}
+function skinPage(){
+ const p=state.profile
+ return `${subHead('Minha pele')}${skinCard('Rosto','Como é a pele do rosto?')}${bodyOn()?skinCard('Corpo','E a pele do corpo?'):''}
+ <section class="card block"><h2>Tamanho da rotina</h2><div class="chips">${goals.map((t,n)=>chip(t,'goalSet',(p?.goal||0)===n,{n})).join('')}</div>
+ <p class="help">${p?.goal?'Lavar, hidratar e proteger, mais sérum, creme para os olhos e uma máscara por semana.':'Lavar, hidratar e proteger do sol. Mais etapas não significam pele melhor.'}</p>
+ <div class="chips">${chip('Sem fragrância','gentleSet',p?.gentle)}</div></section>
+ <p class="help pad">Aqui mudam só as sugestões. Os seus produtos ficam como estão.</p>`
+}
+const setSkin=(field,n,sensitive=false)=>{
+ const p={...blank(),...state.profile},i=field==='skin'?0:1
+ retune({...p,area:withPlace(state.profile?.area,i),[field]:n,[skinParts[field].sensitive]:sensitive})
+}
+acts.skinSet=({f,n})=>setSkin(f,state.profile?.[f]===n?null:n)
+acts.goalSet=({n})=>retune({...blank(),...state.profile,goal:n})
+acts.gentleSet=()=>{const {gentle,...p}={...blank(),...state.profile};retune(gentle?p:{...p,gentle:true})}
+// Quatro perguntas para quem não sabe o tipo de pele.
+acts.skinTest=({f})=>{part=f;answers=[];stepQuiz=0;skinQuiz()}
+acts.skinChoice=({n})=>{answers[stepQuiz]=n;stepQuiz++;skinQuiz()}
+acts.prevSkin=()=>{if(stepQuiz)stepQuiz--;skinQuiz()}
+acts.acceptSkin=()=>{const r=skinResult(answers);modal.close();setSkin(part,r.skin,r.sensitive)}
 function skinQuiz(){
- const {questions,notes,list,test,found}=skinParts[part]
- const over=test+' · '+(stepQuiz===4?'Resultado':(stepQuiz+1)+' de 4')
+ const {questions,notes,list,found}=skinParts[part]
  if(stepQuiz===4){
- const result=skinResult(answers)
- pop(result.skin===5?'Sem um padrão claro':found+list[result.skin].toLowerCase(),`<p>${notes[result.skin]||'As respostas variaram bastante. Você pode seguir com uma rotina básica e observar sua pele por mais alguns dias.'}</p>
- ${result.sensitive?'<div class="skinAlert"><strong>Possível sensibilidade</strong><p>O incômodo frequente também merece atenção. Vamos priorizar opções suaves e sem fragrância. Se ele persistir, procure um dermatologista.</p></div>':''}
- <p class="help">Esta é uma estimativa para organizar seus cuidados, sem valor diagnóstico. <a target="_blank" rel="noopener" href="https://www.aad.org/public/everyday-care/skin-care-basics/care/skin-care-budget">Entenda os sinais (em inglês)</a>.</p>
- <div class="actions"><button class="secondary" data-act="reviewSkin">Rever respostas</button><button class="primary" data-act="acceptSkin">${result.skin===5?'Seguir sem definir':'Usar resultado'}</button></div>
- <div class="bottom"><button class="link" data-act="returnSkin">Escolher por conta própria</button></div>`,over)
- return
+  const r=skinResult(answers)
+  pop(r.skin===5?'Sem um padrão claro':found+list[r.skin].toLowerCase(),`<p>${notes[r.skin]||'As respostas variaram bastante. Siga com uma rotina básica e observe sua pele por mais alguns dias.'}</p>
+  ${r.sensitive?'<p><b>Possível sensibilidade.</b> Vamos preferir opções suaves e sem fragrância. Se o incômodo continuar, procure um dermatologista.</p>':''}
+  <p class="help">É uma estimativa para organizar seus cuidados, sem valor diagnóstico.</p>
+  <button class="main" data-act="acceptSkin">Usar este resultado</button><button class="quiet" data-act="prevSkin">Rever respostas</button>`)
+  return
  }
  const [title,items]=questions[stepQuiz]
- pop(title,`<div class="quizTrack" aria-hidden="true">${questions.map((_,j)=>`<i class="${j<=stepQuiz?'filled':''}"></i>`).join('')}</div>
- <p class="help">Escolha a resposta mais próxima do seu dia a dia.</p>
- <div class="options tight">${items.map((v,j)=>`<button data-act="skinChoice" data-n="${j}" aria-pressed="${answers[stepQuiz]===j}" class="option ${answers[stepQuiz]===j?'selected':''}">${v}</button>`).join('')}</div>
- <div class="bottom"><button class="link" data-act="prevSkin">Voltar</button><button class="link" data-act="skipSkin">Seguir sem definir</button></div>`,over)
+ pop(title,`<ul class="list">${items.map((t,n)=>`<li><button class="row plain" data-act="skinChoice" data-n="${n}">${t}</button></li>`).join('')}</ul>${stepQuiz?'<button class="quiet" data-act="prevSkin">Voltar</button>':''}`,`Pergunta ${stepQuiz+1} de 4`)
 }

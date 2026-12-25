@@ -7,6 +7,7 @@ import vm from 'node:vm'
 const day = 864e5, start = Date.UTC(2026, 11, 21, 12) // segunda-feira
 const context = vm.createContext({
   document: {addEventListener() {}},
+  acts: {},
   hasHair: a => a >= 3,
   weekDay: d => (new Date(d).getUTCDay() + 6) % 7,
   shift: (d, n) => d + n * day,

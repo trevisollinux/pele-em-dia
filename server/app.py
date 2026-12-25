@@ -62,7 +62,7 @@ async def protect(request: Request, call_next):
     path = request.url.path
     response.headers["Cache-Control"] = (
         "no-store" if path.startswith("/api/")
-        else "public, max-age=604800" if response.status_code == 200 and path.endswith((".woff2", ".png", ".svg", ".jpg"))
+        else "public, max-age=604800" if response.status_code == 200 and path.endswith((".woff2", ".png", ".webp", ".jpg"))
         else "no-cache"
     )
     return response

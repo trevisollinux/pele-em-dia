@@ -1,8 +1,33 @@
-// Dias da semana e validade de cada produto.
+// O que entra na rotina de cada dia, e a ficha de cada produto.
 const everyDay=[0,1,2,3,4,5,6]
-// Etapas previstas para o dia. Sem `days`, o produto vale para todos os dias. Com `turn`, segue o cronograma capilar.
-const planOn=(i,d)=>state.plan[i].filter(id=>{const p=find(id);return p&&(!p.days||p.days.includes(weekDay(d)))&&(!p.turn||p.turn===treatmentOn(d))})
-function joinList(list){return list.length<2?list.join(''):list.slice(0,-1).join(', ')+' e '+list.at(-1)}
+const placeOf=id=>find(id)?.area
+// Corpo desligado sai da rotina, mas os produtos e horários ficam guardados.
+const bodyOff=()=>!!state.profile?.off?.includes('Corpo')
+const bodyOn=()=>!bodyOff()&&state.plan.flat().some(id=>placeOf(id)==='Corpo')
+// Em checks[dia].lava fica a lavagem combinada na hora: 0 de manhã, 1 à noite, -1 nenhuma.
+// Sem isso, o cabelo segue os dias e o cronograma do perfil.
+const washOn=d=>state.checks[d]?.lava
+function planOn(i,d){
+ const wd=weekDay(d),wash=washOn(d),off=bodyOff()
+ const list=wash===i?[...state.plan[i].filter(id=>placeOf(id)!=='Cabelo'),...new Set(state.plan.flat().filter(id=>placeOf(id)==='Cabelo'))]:state.plan[i]
+ return list.filter(id=>{
+  const p=find(id)
+  if(!p||off&&p.area==='Corpo')return false
+  if(p.turn)return p.turn===treatmentOn(d)&&(p.area!=='Cabelo'||wash===undefined||wash===i)
+  if(p.area==='Cabelo'&&wash!==undefined)return wash===i&&(!isWash(d)||!p.days||p.days.includes(wd))
+  return !p.days||p.days.includes(wd)
+ }).sort((a,b)=>byOrder(find(a),find(b)))
+}
+const sortPlan=()=>{state.plan=state.plan.map(l=>l.sort((a,b)=>byOrder(find(a),find(b))))}
+const place=(i,id)=>{state.plan[i].push(id);sortPlan()}
+function turnBody(on){
+ const {off,...p}={...blank(),...state.profile}
+ if(!on){state.profile={...p,off:['Corpo']};save();draw();return}
+ const next={...p,area:withPlace(state.profile?.area,1)}
+ if(state.plan.flat().some(id=>placeOf(id)==='Corpo')){state.profile=next;save();draw()}
+ // O perfil de comparação é sem corpo, para as etapas dele entrarem de novo se tiverem sido tiradas.
+ else retune(next,{...next,area:(next.area+1&~2)-1})
+}
 const daysLabel=p=>p.turn?'Dias de '+treatments[p.turn].name.toLowerCase():p.days?joinList(p.days.map(n=>weekdays[n])):'Todos os dias'
 const paoOptions=[3,6,9,12,18,24,36]
 function expiry(p){
@@ -13,37 +38,55 @@ function expiry(p){
  return key(end)
 }
 const daysUntil=d=>Math.round((dateObj(d)-dateObj(today()))/864e5)
-function expiryTag(p){
- const end=expiry(p)
- if(!end)return ''
- const left=daysUntil(end)
- if(left>30)return ''
- return `<em class="tag ${left<0?'late':''}">${left<0?'Validade vencida':left===0?'Vence hoje':left===1?'Vence amanhã':'Vence em '+left+' dias'}</em>`
+const daysLeft=p=>expiry(p)?daysUntil(expiry(p)):Infinity
+// Hora de repor: está acabando ou vence em até 30 dias.
+const needsNew=p=>!!p.low||daysLeft(p)<=30
+function tagOf(p){
+ const left=daysLeft(p),text=left<0?'Venceu':left===0?'Vence hoje':left===1?'Vence amanhã':left<=30?`Vence em ${left} dias`:p.low?'Acabando':''
+ return text?`<em class="tag ${left<0?'late':''}">${text}</em>`:''
 }
-const shortDate=d=>dateObj(d).toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'})
-function careFields(p){
- const on=p?.days||everyDay
- return `<label id="turnPick" hidden>Tratamento no cronograma<select name="turn"><option value="">Nenhum, vou escolher os dias</option>${Object.entries(treatments).map(([k,t])=>`<option value="${k}" ${p?.turn===k?'selected':''}>${t.name}</option>`).join('')}</select></label>
- <fieldset id="dayPick"><legend>Dias de uso</legend><div class="dayChips">${weekdays.map((w,n)=>`<button type="button" data-act="useDay" data-n="${n}" class="chip ${on.includes(n)?'selected':''}" aria-pressed="${on.includes(n)}">${w}</button>`).join('')}</div><p class="help">Esfoliantes, máscaras e ácidos podem não ser de uso diário. Confira o rótulo.</p></fieldset>
- <details class="care" ${p?.opened||p?.pao?'open':''}><summary>Controlar validade</summary><div class="split"><label>Aberto em<input type="date" name="opened" max="${today()}" value="${esc(p?.opened)}"></label><label>Dura depois de aberto<select name="pao"><option value="">Não sei</option>${paoOptions.map(m=>`<option value="${m}" ${p?.pao===m?'selected':''}>${m} meses</option>`).join('')}</select></label></div><p class="help">Procure no rótulo o desenho de um pote aberto. O número, como 12M, indica os meses.</p></details>`
+let current=''
+function openItem(id){current=id;drawItem()}
+function drawItem(){
+ const p=find(current),n=stepOf(p),wash=p.area==='Cabelo',inPlan=state.plan.map(l=>l.includes(current)),at=modal.open?modal.scrollTop:0,on=document.activeElement?.dataset.focus,more=$('dialog details')?.open
+ pop(steps[n][2]||'Outro cuidado',`<div class="hero">${bottle(p)}<div><p>${esc(displayName(p))}</p>${tagOf(p)}</div></div>
+ <p>${steps[n][5]}${p.brand?' Confira também o rótulo do seu produto.':''}</p>
+ ${wash?`<p class="help">${p.turn?'Aparece nos dias de '+treatments[p.turn].name.toLowerCase()+' do cronograma.':'Aparece quando você lava o cabelo.'}</p>`:`<div class="chips">${names.map((t,i)=>chip(t,'itemTurn',inPlan[i],{n:i},i?'moon':'sun')).join('')}</div>${inPlan.some(Boolean)?'':'<p class="help">Sem horário, ele fica guardado em Produtos.</p>'}`}
+ ${isSuggestion(p)?`<button class="main" data-act="swap" data-id="${current}">Colocar o meu produto</button><button class="quiet" data-act="itemDelete">Tirar da rotina</button>`
+ :`${chipRow(p)}${buyLink(p)}<details ${more?'open':''}><summary>Dias e validade</summary>${dayFields(p,wash)}${lifeFields(p)}</details>
+ <button class="main soft" data-act="swap" data-id="${current}">Trocar produto</button><button class="quiet" data-act="itemDelete">Excluir produto</button>`}`)
+ modal.scrollTop=at;if(on)$(`dialog [data-focus="${on}"]`)?.focus({preventScroll:true})
 }
-document.addEventListener('click',e=>{
- const btn=e.target.closest('[data-act=useDay]')
- if(!btn)return
- const on=btn.classList.toggle('selected')
- btn.setAttribute('aria-pressed',on)
+const chipRow=p=>`<div class="chips">${chip('Está acabando','itemLow',p.low)}${needsNew(p)?'<button class="chip" data-act="itemNew" data-focus="itemNew">Abri um novo</button>':''}</div>`
+function dayFields(p,wash){
+ const mask=wash&&p.step==='Máscara capilar'&&state.profile?.washDays?.length
+ return `${mask?`<h3>Tratamento</h3><div class="chips">${Object.entries(treatments).map(([k,t])=>chip(t.name,'itemMask',p.turn===k,{f:k})).join('')}</div>`:''}
+ ${wash&&!state.profile?.washDays?.length||p.turn?'':`<h3>Dias de uso</h3><div class="week7">${weekdays.map((w,n)=>chip(w,'itemDay',(p.days||everyDay).includes(n),{n})).join('')}</div><p class="help">Ácidos, esfoliantes e máscaras podem não ser de uso diário. Confira o rótulo.</p>`}`
+}
+const lifeFields=p=>`<div class="split"><label>Aberto em<input type="date" id="opened" data-focus="opened" max="${today()}" value="${esc(p.opened)}"></label><label>Dura depois de aberto<select id="pao" data-focus="pao"><option value="">Não sei</option>${paoOptions.map(m=>`<option value="${m}" ${p.pao===m?'selected':''}>${m} meses</option>`).join('')}</select></label></div>
+ <p class="help">${expiry(p)?'Use até '+shortDate(expiry(p))+'.':'Procure no rótulo o desenho de um pote aberto. O número, como 12M, indica os meses.'}</p>`
+const changed=()=>{save();draw();drawItem()}
+acts.item=({id})=>openItem(id)
+acts.itemTurn=({n})=>{const l=state.plan[n];if(l.includes(current))state.plan[n]=l.filter(id=>id!==current);else place(n,current);changed()}
+acts.itemLow=()=>{const p=find(current);if(p.low)delete p.low;else p.low=true;changed()}
+acts.itemNew=()=>{const p=find(current);delete p.low;p.opened=today();changed()}
+acts.itemMask=({f})=>{const p=find(current);if(p.turn===f)delete p.turn;else{p.turn=f;delete p.days}changed()}
+acts.itemDay=({n})=>{
+ const p=find(current),days=new Set(p.days||everyDay)
+ if(!days.delete(n))days.add(n)
+ if(!days.size){toast('Deixe ao menos um dia. Para parar de usar, desmarque manhã e noite.');return}
+ setDays(p,days.size<7?[...days].sort((a,b)=>a-b):null);changed()
+}
+acts.itemDelete=()=>{
+ const p=find(current),before=clone({products:state.products,plan:state.plan})
+ state.products=state.products.filter(x=>x.id!==current);state.plan=state.plan.map(l=>l.filter(id=>id!==current))
+ modal.close();save();draw()
+ toast(isSuggestion(p)?'Saiu da rotina.':'Produto excluído.',()=>{Object.assign(state,before);save();draw()})
+}
+document.addEventListener('change',e=>{
+ const {id,value}=e.target,p=find(current)
+ if(!p||id!=='opened'&&id!=='pao')return
+ if(id==='opened'&&value>today())return
+ if(value)p[id]=id==='pao'?+value:value;else delete p[id]
+ changed()
 })
-// Máscaras capilares podem seguir o cronograma. Nesse caso, os dias saem dele.
-function syncTurn(form){
- const field=form.querySelector('#turnPick'),{area,step,turn}=form.elements
- field.hidden=!(area.value==='Cabelo'&&step.value==='Máscara capilar'&&hasHair(state.profile?.area))
- form.querySelector('#dayPick').hidden=!field.hidden&&!!turn.value
-}
-// Lê os campos do formulário. Devolve null se nenhum dia ficou marcado.
-function readCare(form,data){
- const life={...(data.opened&&{opened:data.opened}),...(data.pao&&{pao:+data.pao})}
- if(!form.querySelector('#turnPick').hidden&&data.turn)return {turn:data.turn,...life}
- const days=[...form.querySelectorAll('#dayPick .selected')].map(b=>+b.dataset.n)
- if(!days.length)return null
- return {...(days.length<7&&{days}),...life}
-}

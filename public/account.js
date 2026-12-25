@@ -48,9 +48,11 @@ async function call(path,options={}){
 }
 const storeLink=()=>localStorage.setItem(linkKey,JSON.stringify(link))
 function adopt(remote){
- const merged=merge(link.base||seed(),clone(state),remote.data,!!link.base)
+ const merged=merge(link.base||startOf(state),clone(state),remote.data,!!link.base)
  const changed=!same(merged,state)
- state=merged;state.profile=upgradeProfile(state.profile);link.version=remote.version;link.base=remote.data
+ state=merged;state.profile=upgradeProfile(state.profile);link.version=remote.version
+ // Cópia separada: editar um produto não pode mudar também a base da comparação.
+ link.base=clone(remote.data)
  localStorage.setItem(db,JSON.stringify(state));storeLink()
  if(!changed)return
  // Redesenhar agora apagaria o texto que a pessoa está digitando no diário.
@@ -88,29 +90,23 @@ async function sync(pull=false){
  }
 }
 const googleIcon='<svg aria-hidden="true" viewBox="0 0 48 48" width="19" height="19"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>'
-function accountPanel(){
- const {user,login}=account
- if(user)return `<div class="accountBox"><strong>${esc(user.name||'Sua conta')}</strong><small>${esc(user.email)}</small><small>${account.status==='ok'?'Diário salvo na sua conta.':'Salvo neste aparelho. Vamos enviar para a conta quando houver conexão.'}</small></div>
- <div class="bottom"><button class="link" data-act="exportData">Baixar meus dados</button><button class="link" data-act="logout">Sair</button><button class="link" data-act="deleteAccount">Excluir conta</button></div>`
- return `<p class="help">${link&&login?'Entre de novo para voltar a sincronizar. ':''}As informações deste diário ficam só neste navegador.${login?' Entre com o Google para não perdê-las e usar em outros aparelhos.':''}</p>
- ${login?`<div class="actions"><button class="secondary" data-act="signIn">${googleIcon}Continuar com o Google</button></div>`:''}<div class="bottom"><button class="link" data-act="exportData">Baixar meus dados</button></div>`
-}
 // Link de afiliado. Só aparece quando o servidor informa o código e o produto tem marca.
 // Fica fora do app instalado: a Amazon proíbe links em programas instaláveis sem aprovação dela.
+const amazonNote='Como participante do Programa de Associados da Amazon, sou remunerado pelas compras qualificadas efetuadas.'
 function buyLink(p){
  if(!account.amazon||!p.brand||navigator.standalone||matchMedia('(display-mode: standalone)').matches)return ''
  const url='https://www.amazon.com.br/s?k='+encodeURIComponent(p.brand+' '+p.name)+'&tag='+encodeURIComponent(account.amazon)
- return `<div class="actions"><a class="secondary buy" href="${esc(url)}" target="_blank" rel="noopener nofollow sponsored">Procurar na Amazon</a></div><p class="help">Como participante do Programa de Associados da Amazon, sou remunerado pelas compras qualificadas efetuadas. Você não paga nada a mais por isso.</p>`
+ return `<a class="main buy ${needsNew(p)?'':'soft'}" href="${esc(url)}" target="_blank" rel="noopener nofollow sponsored">${needsNew(p)?'Repor na Amazon':'Procurar na Amazon'}</a><p class="help">${amazonNote} Você não paga nada a mais por isso.</p>`
 }
-function signIn(){
+acts.signIn=()=>{
  // O Google recusa o login dentro do navegador embutido de redes sociais.
  if(/Instagram|FBAN|FBAV/.test(navigator.userAgent)){pop('Abra no navegador','<p>O Google não permite entrar por aqui. Toque no menu do Instagram ou Facebook e escolha abrir no navegador.</p>');return}
  if(link){location.href='api/auth/google';return}
- pop('Salvar na sua conta',`<p>Seu diário passa a ficar guardado no nosso servidor e aparece em qualquer aparelho em que você entrar.</p>
+ pop('Guardar na sua conta',`<p>Seu diário passa a ficar no nosso servidor e aparece em qualquer aparelho em que você entrar.</p>
  <form id="consent"><label class="agree"><input type="checkbox" required><span>Tenho 18 anos ou mais e concordo em guardar minha rotina, meus tipos de pele e cabelo e minhas anotações, que podem incluir dados de saúde, conforme a <a href="privacidade" target="_blank">política de privacidade</a>.</span></label>
- <div class="actions"><button type="button" class="secondary" data-act="close">Agora não</button><button class="primary">Continuar</button></div></form>`)
+ <button class="main">${googleIcon}Continuar com o Google</button></form>`)
 }
-function exportData(){
+acts.exportData=()=>{
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,1)],{type:'application/json'}));a.download='pele-em-dia-'+today()+'.json';a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),10000)
@@ -119,23 +115,16 @@ function forget(){
  clearTimeout(syncTimer);again=false;account.user=null;link=null;state=seed();day=today()
  localStorage.removeItem(linkKey);localStorage.removeItem(db);go('home')
 }
-async function logout(){
+acts.logout=async()=>{
  modal.close();clearTimeout(syncTimer)
  while(syncing)await new Promise(done=>setTimeout(done,100))
  if(!await sync()||!same(state,link.base)){toast('Ainda há registros por enviar. Tente sair quando a conexão voltar.');return}
  try{await call('logout',{method:'POST'});forget();toast('Você saiu da conta.')}catch{toast('Não foi possível sair agora. Tente de novo.')}
 }
-async function deleteAccount(){
+acts.confirmDelete=async()=>{
  try{await call('account',{method:'DELETE'});forget();toast('Conta e registros excluídos.')}catch{modal.close();toast('Não foi possível excluir agora. Tente de novo.')}
 }
-document.addEventListener('click',e=>{
- const act=e.target.closest('[data-act]')?.dataset.act
- if(act==='signIn')signIn()
- if(act==='exportData')exportData()
- if(act==='logout')logout()
- if(act==='deleteAccount')pop('Excluir sua conta?','<p>Seu diário, sua rotina e seus produtos serão apagados da conta e deste navegador. Não dá para desfazer.</p><div class="actions"><button class="secondary" data-act="close">Cancelar</button><button class="primary" data-act="confirmDelete">Excluir tudo</button></div>')
- if(act==='confirmDelete')deleteAccount()
-})
+acts.deleteAccount=()=>ask('Excluir sua conta?','Seu diário, sua rotina e seus produtos serão apagados da conta e deste navegador. Não dá para desfazer.','Excluir tudo','confirmDelete')
 document.addEventListener('submit',e=>{if(e.target.id==='consent')location.href='api/auth/google?consent=1'})
 modal.addEventListener('close',()=>{if(again)queueSync(0)})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)account.user?sync(true):account.api&&connect()})
@@ -153,6 +142,7 @@ async function connect(){
  if(!res.ok)return
  const me=await res.json()
  Object.assign(account,{api:true,login:me.login,user:me.user,amazon:me.amazon})
+  if(page!=='diary'&&!modal.open)draw()
  }catch{return}
  navigator.serviceWorker?.register('sw.js').catch(()=>{})
  if(!account.user)return
@@ -160,6 +150,7 @@ async function connect(){
  link??={id:account.user.id,version:0,base:null}
  await sync(true)
 }
+draw()
 {
  const result=new URLSearchParams(location.search).get('conta')
  if(result)history.replaceState(null,'',location.pathname)
@@ -167,6 +158,6 @@ async function connect(){
  if(result==='ok'&&account.user)toast('Pronto! Seu diário está salvo na sua conta.')
  if(result==='erro')toast('Não foi possível entrar com o Google. Tente de novo.')
  // A conta antiga não existe mais: o que está no aparelho entra na conta nova, após novo consentimento.
- if(result==='consentimento'){link=null;localStorage.removeItem(linkKey);signIn()}
+ if(result==='consentimento'){link=null;localStorage.removeItem(linkKey);acts.signIn()}
  })
 }

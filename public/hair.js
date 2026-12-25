@@ -3,15 +3,15 @@
 // Reconstrução (R) tem intervalo mínimo de 14 dias, porque proteína em excesso endurece o fio e favorece a quebra.
 // Referência: https://elle.com.br/beleza/cronograma-capilar
 const hairTypes=['Liso','Ondulado','Cacheado','Crespo','Não sei dizer']
-const hairShapes=['Cai reto da raiz às pontas.','Forma ondas em S.','Forma cachos definidos, como molas.','Tem cachos bem fechados ou em zigue-zague.','Vamos sugerir uma rotina neutra.']
 const scalps=['Normal','Oleosa','Seca ou sensível','Com caspa ou coceira','Não sei dizer']
-const strandSigns=['Tem tintura, descoloração ou alisamento','Quebra ou estica como elástico','Ressecado ou opaco','Com frizz']
+const strandSigns=['Com tintura ou química','Quebradiços','Ressecados','Com frizz']
 const treatments={
  H:{name:'Hidratação',mask:'Máscara de hidratação',gives:'Repõe água',when:'Para fios ásperos ou sem movimento.'},
  N:{name:'Nutrição',mask:'Máscara de nutrição',gives:'Repõe óleos',when:'Para fios opacos, com frizz ou pontas ressecadas.'},
  R:{name:'Reconstrução',mask:'Máscara de reconstrução',gives:'Repõe proteína',when:'Para fios com química, quebradiços ou elásticos. Se o cabelo ficar rígido, espace mais.'}
 }
-const hairDefaults={hair:4,scalp:4,strands:[],washDays:[0,3],washAt:1}
+// Sem dias de lavagem, a pessoa marca na rotina quando for lavar.
+const hairDefaults={hair:4,scalp:4,strands:[],washDays:[],washAt:1}
 const monday=d=>shift(d,-weekDay(d))
 // Quatro semanas para 1, 2 ou 3 tratamentos por semana. O ponto é uma lavagem simples.
 function hairCycle(p){
@@ -39,70 +39,44 @@ function nextWash(from=today()){
  return ''
 }
 function hairPlan(p){
- const chemical=p.strands.includes(0)
+ const chemical=p.strands.includes(0),days=p.washDays.length<7?{days:p.washDays}:{}
  const shampoos=['Shampoo de uso frequente','Shampoo para raiz oleosa','Shampoo suave','Shampoo anticaspa','Shampoo suave']
  const finishers=['Leave-in leve','Creme leve para ondas','Creme para cachos','Creme para pentear','Leave-in']
- const make=(id,step,name,img,extra)=>({...product(id,step,name,img,'Cabelo'),...extra}),days=p.washDays.length<7?{days:p.washDays}:{}
- const turns=Object.values(hairCycle(p)[treatmentDays(p.washDays).length]).join('')
+ const make=(n,name,img,extra)=>({step:stepTypes[n],name,img,area:'Cabelo',...extra})
+ const turns=p.washDays.length?Object.values(hairCycle(p)[treatmentDays(p.washDays).length]).join(''):''
  return [
- make('shampoo','Shampoo',chemical&&[0,2,4].includes(p.scalp)?'Shampoo para cabelo com química':shampoos[p.scalp],9,days),
- ...['H','N','R'].filter(t=>turns.includes(t)).map(t=>make('mask'+t,'Máscara capilar',treatments[t].mask,10,{turn:t})),
- make('condition','Condicionador',chemical?'Condicionador para cabelo com química':'Condicionador de uso frequente',6,days),
- make('finish','Finalizador',finishers[p.hair],8,days)
+  make(11,chemical&&[0,2,4].includes(p.scalp)?'Shampoo para cabelo com química':shampoos[p.scalp],9,days),
+  ...['H','N','R'].filter(t=>turns.includes(t)).map(t=>make(13,treatments[t].mask,10,{turn:t})),
+  make(12,chemical?'Condicionador para cabelo com química':'Condicionador de uso frequente',6,days),
+  make(14,finishers[p.hair],8,days)
  ]
 }
-const washLabel=p=>(p.washDays.length===7?'todos os dias':joinList(p.washDays.map(i=>weekdays[i])))+(p.washAt?', à noite':', de manhã')
-function hairLines(p){
- const type=p.hair===4?'':hairTypes[p.hair].toLowerCase(),root=p.scalp===4?'':'raiz '+scalps[p.scalp].toLowerCase()
- return [['Cabelo',[type,root].filter(Boolean).join(', ')||'tipo indefinido'],p.strands?.length&&['Fios',joinList(p.strands.map(n=>['com química','quebradiços','ressecados','com frizz'][n]))],['Lavagem',washLabel(p)]].filter(Boolean)
-}
-const hairSummary=p=>hairLines(p).filter(([k])=>k!=='Lavagem').map(([k,v])=>k==='Fios'?'Fios '+v+'.':v[0].toUpperCase()+v.slice(1)+'.').join(' ')
+const washLabel=p=>!p.washDays.length?'Sem dia fixo':(p.washDays.length===7?'Todos os dias':joinList(p.washDays.map(i=>weekdays[i])))+(p.washAt?', à noite':', de manhã')
+const hairLabel=p=>!hasHair(p?.area)?'Montar o cronograma capilar':[p.hair<4&&hairTypes[p.hair],washLabel(p)].filter(Boolean).join(' · ')
 const relativeDay=d=>d===today()?'Hoje':d===shift(today(),1)?'Amanhã':showDate(d,{weekday:'long',day:'numeric',month:'long'})
-// Resumo da próxima lavagem na página da rotina.
-function washLine(){
- const d=nextWash(day)
- if(!d||day<today())return ''
- const t=treatments[treatmentOn(d)]
- return `<button class="lineLink" data-act="hair"><span><b>${d===day?'Dia de lavar o cabelo':'Próxima lavagem: '+(d===shift(today(),1)?'amanhã':showDate(d,{weekday:'long'}).toLowerCase())}</b><small>${t?t.name+' · '+t.gives.toLowerCase():'Lavagem simples, sem máscara'}</small></span>${ic('right',18)}</button>`
-}
-function hairBody(){
- const p=state.profile
- if(!hasHair(p?.area))return `<section class="label verde big"><h2>Monte seu cronograma capilar</h2><p>Conte como são seus fios e em que dias você lava. O app distribui hidratação, nutrição e reconstrução ao longo do mês.</p><button class="primary" data-act="quiz" data-f="hair">Montar meu cronograma</button></section>
- <h2 class="section">O que cada tratamento faz</h2>${legend()}${areaShelf('Cabelo')}`
- const next=nextWash(),code=treatmentOn(next),t=treatments[code],start=monday(today())
- const steps=state.plan[p.washAt].map(find).filter(x=>x?.area==='Cabelo'&&planOn(p.washAt,next).includes(x.id))
- return `<section class="label turn${code==='.'?'S':code} big"><p class="over">Próxima lavagem · ${relativeDay(next).toLowerCase()}</p><h2>${t?t.name:'Lavagem simples'}</h2><p>${t?t.gives+'. '+t.when:'Só shampoo, condicionador e finalizador. Os fios também precisam de descanso entre as máscaras.'}</p>
- ${steps.length?`<ol>${steps.map(s=>`<li>${esc(s.step)}<small>${esc(displayName(s))}</small></li>`).join('')}</ol>`:''}</section>
- <h2 class="section">Seu cronograma</h2><p class="help">${hairSummary(p)} Lavagem ${washLabel(p)}.</p>
- <div class="cycle">${[0,1,2,3].map(w=>{const from=shift(start,w*7);return `<div class="weekRow"><span>${w?dayMonth(from)+' a '+dayMonth(shift(from,6)):'Esta semana'}</span><ul>${p.washDays.map(n=>{const d=shift(from,n),c=treatmentOn(d),name=treatments[c]?.name||'Lavagem simples';return `<li class="${d<today()?'past':''}"><small>${weekdays[n]} ${dateObj(d).getDate()}</small><b class="chipTurn turn${c==='.'?'S':c}" title="${name}"><span aria-hidden="true">${c==='.'?'–':c}</span><span class="sr">${name}</span></b></li>`}).join('')}</ul></div>`}).join('')}</div>
- ${legend()}
- <p class="help">O intervalo da reconstrução é de pelo menos 14 dias, porque <a href="https://elle.com.br/beleza/cronograma-capilar" target="_blank" rel="noopener">proteína em excesso deixa o fio rígido e mais propenso a quebrar</a>. Queda, coceira ou descamação que não passam pedem um dermatologista.</p>${areaShelf('Cabelo')}`
-}
 const dayMonth=d=>dateObj(d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})
-const legend=()=>`<dl class="legend">${Object.entries(treatments).map(([k,t])=>`<div><dt><b class="chipTurn turn${k}" aria-hidden="true">${k}</b>${t.name}</dt><dd>${t.gives}. ${t.when}</dd></div>`).join('')}</dl>`
-// Etapas do questionário que tratam do cabelo.
-const hairQuiz={
- hair:{title:'Como é o seu cabelo?',help:'Pense nos fios secos, sem produto nem secador.'},
- scalp:{title:'E a raiz?',help:'Considere como o couro cabeludo fica um dia depois da lavagem.'},
- strands:{title:'O que você nota nos fios?',help:'Marque tudo o que combina. Isso define a dose de cada tratamento.'},
- wash:{title:'Quando você lava?',help:'Escolha os dias mais comuns da sua semana.'}
+const turnName=c=>treatments[c]?.name||'Lavagem simples'
+const turnChip=c=>`<b class="turn turn${c==='.'?'S':c}" title="${turnName(c)}"><span aria-hidden="true">${c==='.'?'–':c}</span><span class="sr">${turnName(c)}</span></b>`
+// Página do cabelo. Cada toque já vale, e o cronograma aparece assim que houver um dia de lavagem.
+function hairPage(){
+ const on=hasHair(state.profile?.area),p=on?{...hairDefaults,...state.profile}:hairDefaults,start=monday(today())
+ const ask=(title,field,list,multi)=>`<h2>${title}</h2><div class="chips">${list.map((t,n)=>t&&chip(t,'hairSet',on&&(multi?p[field].includes(n):p[field]===n),{f:field,n})).join('')}</div>`
+ const next=nextWash(),code=next&&treatmentOn(next),t=treatments[code]
+ return `${subHead('Meu cabelo')}
+ <section class="card block">${ask('Como são os fios?','hair',hairTypes.slice(0,4))}${ask('E a raiz?','scalp',scalps.slice(0,4))}${ask('O que você nota neles?','strands',strandSigns,true)}
+ ${p.scalp===3?'<p class="help">Caspa ou coceira que não passam em algumas semanas pedem um dermatologista.</p>':''}</section>
+ <section class="card block"><h2>Em que dias você lava?</h2><div class="week7">${weekdays.map((w,n)=>chip(w,'hairSet',p.washDays.includes(n),{f:'washDays',n})).join('')}</div>
+ ${p.washDays.length?`<div class="chips">${names.map((w,n)=>chip(w,'hairSet',p.washAt===n,{f:'washAt',n})).join('')}</div>`:'<p class="help">Sem dia fixo? Toque em “Lavar o cabelo” na rotina quando for lavar.</p>'}</section>
+ ${next?`<section class="card block"><h2>Cronograma capilar</h2><p><b>${relativeDay(next)}: ${turnName(code).toLowerCase()}.</b> ${t?t.gives+'. '+t.when:'Só shampoo, condicionador e finalizador.'}</p>
+ <div class="cycle">${[0,1,2,3].map(w=>{const from=shift(start,w*7);return `<div><span>${w?dayMonth(from)+' a '+dayMonth(shift(from,6)):'Esta semana'}</span><ul>${p.washDays.map(n=>{const d=shift(from,n);return `<li class="${d<today()?'past':''}"><small>${weekdays[n]}</small>${turnChip(treatmentOn(d))}</li>`}).join('')}</ul></div>`}).join('')}</div>
+ <dl class="legend">${Object.entries(treatments).map(([k,t])=>`<div><dt>${turnChip(k)}${t.name}</dt><dd>${t.gives}. ${t.when}</dd></div>`).join('')}</dl>
+ <p class="help">A reconstrução tem intervalo de pelo menos 14 dias, porque <a href="https://elle.com.br/beleza/cronograma-capilar" target="_blank" rel="noopener">proteína em excesso deixa o fio rígido e fácil de quebrar</a>. Queda, coceira ou descamação que não passam pedem um dermatologista.</p></section>`:''}`
 }
-function hairQuestion(field){
- const pressed=(on,rest)=>`class="${rest} ${on?'selected':''}" aria-pressed="${on}"`
- if(field==='hair')return `<div class="options">${hairTypes.map((v,i)=>`<button data-act="answer" data-field="hair" data-n="${i}" ${pressed(q.hair===i,'option')}>${curl(i)}<span>${v}<small>${hairShapes[i]}</small></span></button>`).join('')}</div>`
- if(field==='scalp')return `<div class="options">${scalps.map((v,i)=>`<button data-act="answer" data-field="scalp" data-n="${i}" ${pressed(q.scalp===i,'option')}><span>${v}</span></button>`).join('')}</div>${q.scalp===3?'<div class="skinAlert"><p>Caspa ou coceira que não passam em algumas semanas merecem a avaliação de um dermatologista.</p></div>':''}`
- if(field==='strands')return `<div class="options">${strandSigns.map((v,i)=>`<button data-act="strand" data-n="${i}" ${pressed(q.strands.includes(i),'option')}><i class="box">${ic('check',16)}</i><span>${v}</span></button>`).join('')}</div><p class="help">Se nada disso acontece, é só continuar.</p>`
- return `<div class="dayChips">${weekdays.map((w,i)=>`<button data-act="washDay" data-n="${i}" ${pressed(q.washDays.includes(i),'chip')}>${w}</button>`).join('')}</div>
- <fieldset><legend>Em que horário?</legend><div class="chips">${names.map((v,i)=>`<button data-act="answer" data-field="washAt" data-n="${i}" ${pressed(q.washAt===i,'chip')}>${v}</button>`).join('')}</div></fieldset>`
+acts.hairSet=({f,n})=>{
+ const p={...blank(),...state.profile},next={...p,area:withPlace(state.profile?.area,2)}
+ if(Array.isArray(p[f])){const s=new Set(p[f]);if(!s.delete(n))s.add(n);next[f]=[...s].sort((a,b)=>a-b)}
+ // Tocar de novo na opção marcada desmarca.
+ else next[f]=hasHair(state.profile?.area)&&p[f]===n&&f!=='washAt'?4:n
+ next.hairStart=state.profile?.hairStart||monday(today())
+ retune(next)
 }
-document.addEventListener('click',e=>{
- const btn=e.target.closest('[data-act=strand],[data-act=washDay]')
- if(!btn)return
- const list=new Set(btn.dataset.act==='strand'?q.strands:q.washDays),n=+btn.dataset.n
- if(!list.delete(n))list.add(n)
- if(btn.dataset.act==='washDay'){
- if(!list.size){toast('Escolha pelo menos um dia.');return}
- q.washDays=[...list].sort()
- }else q.strands=[...list].sort()
- btn.classList.toggle('selected',list.has(n));btn.setAttribute('aria-pressed',list.has(n))
-})

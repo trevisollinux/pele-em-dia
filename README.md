@@ -16,25 +16,28 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 
 | Arquivo em `public/` | Função |
 | --- | --- |
-| `index.html`, `style.css` | Página e estilos responsivos |
-| `app.js` | Rotina, preferências, prateleira e diário |
-| `art.js` | Desenhos em SVG: embalagens, ícones e a fatia de laranja que marca o progresso |
-| `skin.js` | Testes de rosto e corpo e resumo do perfil |
-| `hair.js` | Perguntas do cabelo e cronograma capilar |
-| `areas.js` | Página Cuidados, com rosto, corpo e cabelo |
-| `care.js` | Dias de uso e validade dos produtos |
+| `index.html`, `style.css` | Página e estilos |
+| `base.js` | Datas, textos e a tabela de etapas da rotina |
+| `art.js`, `arte/` | Ícones, embalagens e as pinturas de cada fruta |
+| `water.js` | Reflexos de água do fundo e frutas boiando |
+| `app.js` | Dados do diário e as telas Rotina, Produtos, Diário e Perfil |
+| `suggest.js` | Rotina sugerida a partir do perfil |
+| `skin.js`, `hair.js` | Tipo de pele, dicas, cabelo e cronograma capilar |
+| `care.js` | Ficha do produto, dias de uso, validade e cuidados do dia |
 | `catalog.js` | Catálogo gerado por `tools/catalog.py` |
-| `picker.js` | Busca, filtros e seleção de produtos |
+| `picker.js` | Busca e escolha de produtos |
 | `goals.js` | Dias seguidos, metas e compartilhamento |
-| `account.js` | Login, sincronização e exclusão da conta |
+| `account.js` | Login, sincronização, exclusão da conta e link da Amazon |
 | `sw.js`, `app.webmanifest` | Instalação no celular e uso sem internet |
 | `compartilhar.jpg` | Prévia do link em redes sociais e mensagens |
 
-As fontes são Besley e Libre Franklin, com as licenças em `besley.txt` e `franklin.txt`.
+A fonte é Livvic, com a licença em `livvic.txt`.
 
 ## Identidade visual
 
-A referência é o rótulo de botica: verde herbário, pergaminho, marrom, cranberry e tons cítricos, molduras de canto recortado e letra Clarendon. Cada área tem uma cor: cranberry no rosto, verde no corpo e laranja no cabelo. A fatia de laranja é o símbolo do app, e cada gomo é um cuidado do dia. Coração, flor e rosa-claro ficam de fora.
+A referência é um spa botânico: água rasa sobre cimento queimado claro, frutas em aquarela boiando e placas brancas para ler e tocar. A rodela da fruta marca o cuidado feito. Em Perfil, a pessoa escolhe entre pepino, laranja e figo. A escolha fica no aparelho, em `peleemdia.fruta.v1`, e muda as pinturas de `arte/<fruta>/` e as cores de ação em `style.css`. De noite, a luz fica quente.
+
+A rotina é a primeira tela e já vem pronta. Pele, cabelo e corpo são opcionais e nunca aparecem como questionário obrigatório.
 
 ## Servidor
 
