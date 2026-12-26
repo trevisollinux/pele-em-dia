@@ -27,6 +27,7 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | `catalog.js` | Catálogo gerado por `tools/catalog.py` |
 | `picker.js` | Busca e escolha de produtos |
 | `goals.js` | Dias seguidos, metas e compartilhamento |
+| `remind.js` | Lembretes por notificação, instruções do iPhone e agenda como alternativa |
 | `account.js` | Login, sincronização, exclusão da conta e link da Amazon |
 | `sw.js`, `app.webmanifest` | Instalação no celular e uso sem internet |
 | `compartilhar.jpg` | Prévia do link em redes sociais e mensagens |
@@ -56,8 +57,21 @@ DATABASE_URL=postgresql://... python -m tests.dev_server
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Login. O retorno autorizado é `PUBLIC_URL/api/auth/callback` |
 | `CONTACT_EMAIL` | Contato na política de privacidade |
 | `AMAZON_TAG` | Código de afiliado. Sem ele, o link da Amazon não aparece |
+| `VAPID_PRIVATE_KEY` | Chave dos lembretes. Sem ela, o app oferece só a agenda do celular |
 
 O diário fica sempre no aparelho, na chave `peleemdia.diario.v1`, e é copiado para a conta. Cada gravação informa a versão em que se baseou. Se outro aparelho gravou antes, o app junta as duas e tenta de novo, sem descartar anotações.
+
+## Lembretes
+
+`server/reminders.py` confere a cada 20 segundos quem tem aviso na hora e entrega pelo serviço de push do navegador. O aparelho informa os horários, quantos cuidados há em cada dia da semana e quantos faltam hoje. Nome de produto e anotação não vão junto. Rotina feita não gera aviso, e 14 dias sem abrir o app pausam os envios.
+
+Gere a chave uma vez e guarde, porque trocá-la cancela as inscrições até a pessoa abrir o app de novo:
+
+```sh
+python3 -c "import secrets,base64;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).rstrip(b'=').decode())"
+```
+
+No iPhone, o aviso exige o app na tela de início. Na prévia do GitHub não há servidor, e `tools/previa.js` mostra um aviso de exemplo.
 
 ## Catálogo
 

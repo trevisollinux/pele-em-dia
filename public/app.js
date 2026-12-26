@@ -19,7 +19,7 @@ function toast(msg,undo){
  if(undo)t.lastChild.onclick=()=>{t.className='';undo()}
  clearTimeout(timeout);timeout=setTimeout(()=>t.className='',undo?7000:3200)
 }
-function save(msg){try{localStorage.setItem(db,JSON.stringify(state));queueSync();if(msg)toast(msg)}catch{toast('O navegador não conseguiu salvar neste aparelho.')}}
+function save(msg){try{localStorage.setItem(db,JSON.stringify(state));queueSync();queueTell();if(msg)toast(msg)}catch{toast('O navegador não conseguiu salvar neste aparelho.')}}
 function pop(title,html,over=''){
  modal.innerHTML=`<button class="shut" data-act="close" aria-label="Fechar">${ic('close',22)}</button>${over?`<p class="over">${over}</p>`:''}<h2 id="modalTitle" tabindex="-1">${title}</h2>${html}`
  if(!modal.open)modal.showModal()
@@ -61,12 +61,12 @@ function home(){
  <div class="turnTabs">${names.map((t,i)=>`<button data-act="turn" data-n="${i}" data-focus="turn${i}" aria-pressed="${shown===i}">${ic(i?'moon':'sun',22)}${t}</button>`).join('')}</div>
  ${list.length?`<ul class="card list">${list.map(id=>{const p=find(id),ok=checked(shown,id),verb=steps[stepOf(p)][2]
  return `<li><button class="row" role="checkbox" aria-checked="${ok}" data-act="tick" data-id="${id}" data-focus="${id}">${bottle(p)}<span class="text"><b>${verb||esc(displayName(p))}</b>${verb?`<small>${esc(displayName(p))}</small>`:''}${tagOf(p)}</span><span class="mark ${fresh===id?'fresh':''}">${ok?slice():''}</span></button></li>`}).join('')}</ul>`:''}
- <div class="chips">${chip('Corpo','body',bodyOn(),{},bodyOn()?'check':'plus')}${chip('Lavar o cabelo','wash',hair,{},hair?'check':'plus')}</div>${now&&list.length&&!left?saveCard():''}`
+ <div class="chips">${chip('Corpo','body',bodyOn(),{},bodyOn()?'check':'plus')}${chip('Lavar o cabelo','wash',hair,{},hair?'check':'plus')}</div>${now&&list.length&&!left?remindCard()||saveCard():''}`
 }
 // Convite para a conta, só depois de uma rotina completa e uma única vez.
 const laterKey=db+'.depois'
 function saveCard(){
- if(!account.login||account.user||localStorage.getItem(laterKey))return ''
+ if(!account.login||account.user||askedToday()||localStorage.getItem(laterKey))return ''
  return `<section class="card block"><h2>Guarde o seu diário</h2><p>Com a conta Google, ele não se perde se você trocar de celular.</p><button class="main" data-act="signIn">${googleIcon}Entrar com o Google</button><button class="quiet" data-act="later">Agora não</button></section>`
 }
 function products(){
@@ -114,49 +114,17 @@ const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
 
 // Perfil
 function me(){
- const p=state.profile,times=readTimes().filter(Boolean),{user,login}=account
+ const p=state.profile,{user,login}=account
  const line=(title,sub,act,f='')=>`<li><button class="row plain" data-act="${act}" data-f="${f}" data-focus="${act+f}"><span class="text"><b>${title}</b><small>${esc(sub)}</small></span>${ic('right',20)}</button></li>`
  const link=(text,act)=>`<button class="quiet" data-act="${act}">${text}</button>`
  return `<header><h1>${user?.name?esc(user.name):'Perfil'}</h1>${user?`<p class="mail">${esc(user.email)}</p><p class="mail" role="status">${account.status==='pendente'?'Salvo neste aparelho. Vai para a conta quando houver internet.':'Diário salvo na sua conta.'}</p>`:''}</header>
  ${user?'':`<section class="card block"><h2>${login?'Guarde o seu diário':'Seu diário fica neste aparelho'}</h2><p>${login?'Hoje ele fica só neste aparelho. Com a conta Google, você não perde nada e usa em outros também.':'Quem usar este navegador poderá ver os seus registros.'}</p>${login?`<button class="main" data-act="signIn">${googleIcon}Entrar com o Google</button>`:''}</section>`}
- <ul class="card list">${line('Minha pele',skinLabel(p),'go','skin')}${line('Meu cabelo',hairLabel(p),'go','hair')}${line('Lembretes',times.length?joinList(times):'Desligados','reminders')}${line('Minhas metas',goalText(),'goals')}</ul>
+ <ul class="card list">${line('Minha pele',skinLabel(p),'go','skin')}${line('Meu cabelo',hairLabel(p),'go','hair')}${line('Lembretes',remindLabel(),'reminders')}${line('Minhas metas',goalText(),'goals')}</ul>
  <section class="card block"><h2>A sua fruta</h2><div class="fruits">${Object.entries(fruits).map(([k,t])=>`<button data-act="fruit" data-f="${k}" data-focus="fruit${k}" aria-pressed="${fruit===k}"><img src="${painting('marca',k)}" alt="">${t}</button>`).join('')}</div></section>
  <div class="links">${link('Compartilhar o app','shareLink')}${link('Sobre e privacidade','about')}${link('Baixar meus dados','exportData')}${user?link('Sair da conta','logout'):''}${link('Apagar tudo e recomeçar','reset')}${user?link('Excluir minha conta','deleteAccount'):''}</div>`
 }
 
-// Lembretes: preferência deste aparelho, separada dos dados sincronizados.
-function readTimes(){
- try{
-  const t=JSON.parse(localStorage.getItem(db+'.times'))
-  if(Array.isArray(t)&&t.length===2)return t.map(x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x)?x:'')
- }catch{}
- return ['','']
-}
-function exportTimes(times){
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Pele em Dia//Rotina//PT'],now=new Date()
- const stamp=now.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
- times.forEach((t,i)=>{
-  if(!t)return
-  const start=t>now.toTimeString().slice(0,5)?key(now):shift(key(now),1),title='Pele em Dia - '+names[i]
-  lines.push('BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@pele.lombada.app','DTSTAMP:'+stamp,
-  'DTSTART:'+start.replaceAll('-','')+'T'+t.replace(':','')+'00','DURATION:PT10M','RRULE:FREQ=DAILY',
-  'SUMMARY:'+title,'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:'+title,'END:VALARM','END:VEVENT')
- })
- const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([[...lines,'END:VCALENDAR',''].join('\r\n')],{type:'text/calendar;charset=utf-8'}))
- a.download='pele-em-dia.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
-}
-const readForm=form=>names.map((_,i)=>form.elements['on'+i].checked?form.elements['time'+i].value:'')
-document.addEventListener('submit',e=>{
- e.preventDefault()
- if(e.target.id!=='times')return
- const times=readForm(e.target)
- try{localStorage.setItem(db+'.times',JSON.stringify(times))}catch{toast('O navegador não conseguiu salvar neste aparelho.');return}
- if(times.some(Boolean))exportTimes(times)
- modal.close();draw()
- toast(times.some(Boolean)?'Abra o arquivo baixado para pôr os alarmes na agenda.':'Lembretes desligados.')
-})
-
+document.addEventListener('submit',e=>e.preventDefault())
 const ask=(title,text,yes,act)=>pop(title,`<p>${text}</p><button class="main" data-act="${act}">${yes}</button><button class="quiet" data-act="close">Cancelar</button>`)
 Object.assign(acts,{
  go:({f})=>go(f),close:()=>modal.close(),
@@ -187,14 +155,8 @@ Object.assign(acts,{
  week:({n})=>{day=shift(day,n);if(day>today())day=today();draw()},
  allLogs:()=>{allLogs=true;draw()},
  feel:({f,n})=>{const list=f==='feelHair'?hairFeelings:feelings,v=list[n]??state.diary[day]?.[f];setLog({[f]:state.diary[day]?.[f]===v?'':v});draw()},
- reminders:()=>{
-  const times=readTimes()
-  pop('Lembretes',`<form id="times"><p>Escolha os horários. O app baixa um arquivo que põe os alarmes na agenda do celular.</p>
-  ${names.map((t,i)=>`<div class="clock"><label><input type="checkbox" name="on${i}" ${times[i]?'checked':''}>${t}</label><input type="time" name="time${i}" aria-label="Horário da ${t.toLowerCase()}" required value="${times[i]||['08:00','20:00'][i]}"></div>`).join('')}
-  <button class="main">Salvar</button><p class="help">Para mudar ou apagar depois, use a própria agenda.</p></form>`)
- },
  reset:()=>ask('Apagar tudo?','Produtos, marcações e anotações '+(account.user?'serão apagados da sua conta e de todos os seus aparelhos.':'deste navegador serão apagados.')+' Não dá para desfazer.','Apagar tudo','confirmReset'),
- confirmReset:()=>{localStorage.removeItem(db+'.times');state=seed();day=today();shown=turnNow();save('Pronto, começou de novo.');go('home')},
+ confirmReset:()=>{turnOff();state=seed();day=today();shown=turnNow();save('Pronto, começou de novo.');go('home')},
  about:()=>pop('Sobre o Pele em Dia',`<p>Um diário para organizar seus produtos e acompanhar os cuidados com rosto, corpo e cabelo.</p><p>As sugestões são gerais. Elas não fazem diagnóstico nem avaliam fórmulas, e um produto no catálogo não é recomendação de uso. Para tratamentos, siga o seu dermatologista.</p>
  <p>${account.user?'Seu diário fica neste navegador e na sua conta.':'Seu diário fica só neste navegador.'}${account.api?' <a href="privacidade">Política de privacidade</a>.':''}</p>${account.amazon?`<p class="help">${amazonNote}</p>`:''}`)
 })

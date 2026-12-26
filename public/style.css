@@ -169,6 +169,13 @@ details>:last-child{margin-bottom:18px}
 label{font-weight:600}
 label input,label select{font-weight:400;margin-top:6px;min-height:52px;padding:10px 12px;font-size:1.0625rem}
 input[type=checkbox]{width:26px;height:26px;margin:0;flex:none;accent-color:var(--action)}
+.steps{margin:14px 0 0;padding-left:26px}
+.steps li{padding:7px 0 7px 6px}
+.steps li::marker{font-weight:600;color:var(--action)}
+.steps svg{display:inline-block;vertical-align:-3px}
+.pair{display:flex;justify-content:center;gap:12px;margin-top:4px}
+.pair .quiet{margin:0!important}
+.main:disabled{opacity:.6}
 .agree{display:flex;gap:14px;margin-top:16px;font-weight:400}
 .clock{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;margin-top:6px;border-bottom:1px solid var(--line)}
 .clock label{display:flex;align-items:center;gap:12px;min-height:48px;font-size:1.12rem}

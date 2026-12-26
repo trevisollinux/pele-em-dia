@@ -1,7 +1,7 @@
 // Conta Google e sincronização. Sem a API (por exemplo, no GitHub Pages), tudo continua só no navegador.
 // `link` guarda a última cópia combinada com o servidor. Comparando com ela, dá para saber o que mudou em cada lado.
 const linkKey='peleemdia.conta.v1'
-let account={api:false,login:false,user:null,status:'',amazon:''},link=null,syncing=false,again=false,syncTimer
+let account={api:false,login:false,user:null,status:'',amazon:'',push:''},link=null,syncing=false,again=false,syncTimer
 try{link=JSON.parse(localStorage.getItem(linkKey))}catch{}
 const clone=v=>JSON.parse(JSON.stringify(v))
 function same(a,b){
@@ -78,7 +78,7 @@ async function sync(pull=false){
  if(same(state,sent))break
  remote=null
  }
- account.status='ok'
+ account.status='ok';queueTell()
  return true
  }catch(e){
  if(e.expired)account.user=null
@@ -94,13 +94,13 @@ const googleIcon='<svg aria-hidden="true" viewBox="0 0 48 48" width="19" height=
 // Fica fora do app instalado: a Amazon proíbe links em programas instaláveis sem aprovação dela.
 const amazonNote='Como participante do Programa de Associados da Amazon, sou remunerado pelas compras qualificadas efetuadas.'
 function buyLink(p){
- if(!account.amazon||!p.brand||navigator.standalone||matchMedia('(display-mode: standalone)').matches)return ''
+ if(!account.amazon||!p.brand||installed())return ''
  const url='https://www.amazon.com.br/s?k='+encodeURIComponent(p.brand+' '+p.name)+'&tag='+encodeURIComponent(account.amazon)
  return `<a class="main buy ${needsNew(p)?'':'soft'}" href="${esc(url)}" target="_blank" rel="noopener nofollow sponsored">${needsNew(p)?'Repor na Amazon':'Procurar na Amazon'}</a><p class="help">${amazonNote} Você não paga nada a mais por isso.</p>`
 }
 acts.signIn=()=>{
  // O Google recusa o login dentro do navegador embutido de redes sociais.
- if(/Instagram|FBAN|FBAV/.test(navigator.userAgent)){pop('Abra no navegador','<p>O Google não permite entrar por aqui. Toque no menu do Instagram ou Facebook e escolha abrir no navegador.</p>');return}
+ if(embedded){pop('Abra no navegador','<p>O Google não permite entrar por aqui. Toque no menu do Instagram ou Facebook e escolha abrir no navegador.</p>');return}
  if(link){location.href='api/auth/google';return}
  pop('Guardar na sua conta',`<p>Seu diário passa a ficar no nosso servidor e aparece em qualquer aparelho em que você entrar.</p>
  <form id="consent"><label class="agree"><input type="checkbox" required><span>Tenho 18 anos ou mais e concordo em guardar minha rotina, meus tipos de pele e cabelo e minhas anotações, que podem incluir dados de saúde, conforme a <a href="privacidade" target="_blank">política de privacidade</a>.</span></label>
@@ -112,7 +112,7 @@ acts.exportData=()=>{
  setTimeout(()=>URL.revokeObjectURL(a.href),10000)
 }
 function forget(){
- clearTimeout(syncTimer);again=false;account.user=null;link=null;state=seed();day=today()
+ clearTimeout(syncTimer);turnOff();again=false;account.user=null;link=null;state=seed();day=today()
  localStorage.removeItem(linkKey);localStorage.removeItem(db);go('home')
 }
 acts.logout=async()=>{
@@ -141,10 +141,11 @@ async function connect(){
  const res=await fetch('api/me')
  if(!res.ok)return
  const me=await res.json()
- Object.assign(account,{api:true,login:me.login,user:me.user,amazon:me.amazon})
+ Object.assign(account,{api:true,login:me.login,user:me.user,amazon:me.amazon,push:me.push||''})
   if(page!=='diary'&&!modal.open)draw()
  }catch{return}
  navigator.serviceWorker?.register('sw.js').catch(()=>{})
+ if(!account.user)queueTell(0)
  if(!account.user)return
  if(link&&link.id!==account.user.id){link=null;state=seed();draw()}
  link??={id:account.user.id,version:0,base:null}

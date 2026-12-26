@@ -5,18 +5,23 @@ import json
 import logging
 import os
 import secrets
+import threading
 from contextlib import asynccontextmanager
 from html import escape
 from pathlib import Path
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from psycopg import DataError
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
+from pydantic import ValidationError
 from starlette.middleware.sessions import SessionMiddleware
+
+from server import reminders
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "public"
@@ -43,7 +48,11 @@ async def lifespan(_app):
     pool.open(wait=True, timeout=30)
     with pool.connection() as conn:
         conn.execute((ROOT / "server" / "schema.sql").read_text())
+    stop = threading.Event()
+    if reminders.KEY:
+        threading.Thread(target=reminders.watch, args=(pool, stop), daemon=True).start()
     yield
+    stop.set()
     pool.close()
 
 
@@ -130,7 +139,7 @@ def back(result: str) -> RedirectResponse:
 
 @app.get("/api/me")
 def me(user: dict | None = Depends(current_user)):
-    return {"user": user, "login": bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET), "amazon": AMAZON_TAG}
+    return {"user": user, "login": bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET), "amazon": AMAZON_TAG, "push": reminders.PUBLIC_KEY}
 
 
 @app.get("/api/auth/google")
@@ -242,6 +251,32 @@ def write_diary(user: dict = Depends(require_user), body: bytes = Depends(limite
         if not row:
             return JSONResponse(stored(conn, user["id"]), 409)
     return {"version": row[0]}
+
+
+# ─── lembretes ───
+@app.put("/api/reminders", status_code=204)
+def save_reminder(tasks: BackgroundTasks, user: dict | None = Depends(current_user), body: bytes = Depends(limited_body)):
+    if not reminders.KEY:
+        raise HTTPException(404, "lembretes desligados")
+    try:
+        item = reminders.Reminder.model_validate_json(body)
+        with pool.connection() as conn:
+            if not reminders.save(conn, item, user and user["id"]):
+                raise HTTPException(503, "sem espaço para mais lembretes")
+    except (ValidationError, DataError):  # inclui fuso que o banco não conhece
+        raise HTTPException(422, "lembrete inválido")
+    if item.welcome and any(slot.at for slot in item.slots):
+        tasks.add_task(reminders.send, item.model_dump(include={"endpoint", "p256dh", "auth"}), reminders.welcome(item))
+
+
+@app.delete("/api/reminders", status_code=204)
+def delete_reminder(body: bytes = Depends(limited_body)):
+    try:
+        endpoint = json.loads(body)["endpoint"]
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(422, "lembrete inválido")
+    with pool.connection() as conn:
+        reminders.remove(conn, str(endpoint).replace("\0", ""))
 
 
 # ─── operação e páginas ───
