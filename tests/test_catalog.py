@@ -1,6 +1,6 @@
 import pytest
 
-from tools.catalog import classify, tidy
+from tools.catalog import classify, small, tidy
 
 CASES = [
     ("Relief Sun: Rice + Probiotics (SPF50+ PA++++)", 3), ("The Retinol 0.3 Cream", 2), ("Dark Spot Correcting Glow Serum", 1),
@@ -25,3 +25,8 @@ def test_nomes_limpos():
     assert tidy("COSRX Advanced Snail 92 All in One Cream_CPNP 100g", "COSRX") == "Advanced Snail 92 All in One Cream"
     assert tidy("[Official] Relief Sun: Rice (SPF50+ PA++++) 50ml", "Beauty of Joseon") == "Relief Sun: Rice SPF50+"
     assert tidy("HIDRATANTE FACIAL 50 G", "X") == "Hidratante Facial"
+
+
+def test_foto_pequena():
+    assert small("https://x.vteximg.com.br/arquivos/ids/218495/Vetor copiar.jpg?v=1") == "https://x.vteximg.com.br/arquivos/ids/218495-240-auto/Vetor%20copiar.jpg?v=1"
+    assert small("https://cdn.shopify.com/s/files/a.png?v=1&width=900") == "https://cdn.shopify.com/s/files/a.png?v=1&width=240"

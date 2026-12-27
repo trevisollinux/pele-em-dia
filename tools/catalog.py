@@ -11,6 +11,7 @@ o Git: a pasta data/fotos é copiada para o servidor.
 """
 import hashlib
 import html
+import http.client
 import json
 import re
 import sys
@@ -25,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STORES, CURATED, OUTPUT = ROOT / "data/stores.json", ROOT / "data/curated.json", ROOT / "public/catalog.js"
-PERMITS, PACKS = ROOT / "data/photos.json", ROOT / "data/fotos"
+PERMITS, SKIP, PACKS = ROOT / "data/photos.json", ROOT / "data/photos_skip.json", ROOT / "data/fotos"
 AGENT = "catalog-reader/1.0"
 GROUPS = ["Brasil", "Coreia do Sul", "Outros países"]
 # marca: (grupo, plataforma, loja)
@@ -276,6 +277,8 @@ def build():
 
 def small(url):
     """Pede à própria loja a foto com 240 pixels de largura."""
+    # Há lojas com espaço e acento no nome do arquivo.
+    url = urllib.parse.quote(url, safe=":/?&=%")
     if "/arquivos/ids/" in url:
         return re.sub(r"/ids/(\d+)(-[^/]+)?/", r"/ids/\1-240-auto/", url)
     parts = urllib.parse.urlsplit(url)
@@ -283,7 +286,7 @@ def small(url):
     return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode([*query, ("width", 240)])))
 
 
-def brand_photos(brand, rows):
+def brand_photos(brand, rows, skip):
     """Baixa o que falta de uma marca, uma foto por vez, e devolve {nome: arquivo}."""
     names, pictures = {name for *_, name in from_store(brand, rows)}, {}
     kinds = {"image/webp": "webp", "image/jpeg": "jpg", "image/png": "png"}
@@ -292,13 +295,15 @@ def brand_photos(brand, rows):
         if name not in names or name in pictures or not row["image"]:
             continue
         stem = re.sub(r"[^a-z0-9]+", "-", plain(brand)).strip("-") + "-" + hashlib.sha256(row["image"].encode()).hexdigest()[:10]
+        if stem in skip:
+            continue
         file = next(PACKS.glob(stem + ".*"), None)
         if not file:
             try:
                 request = urllib.request.Request(small(row["image"]), headers={"User-Agent": AGENT, "Accept": "image/webp,image/jpeg,image/png"})
                 with urllib.request.urlopen(request, timeout=30) as response:
                     kind, data = kinds.get(response.headers.get_content_type()), response.read()
-            except OSError as error:
+            except (OSError, http.client.HTTPException) as error:
                 print(f"{brand}: {name} falhou ({error})", flush=True)
                 continue
             if not kind or len(data) > 80_000:
@@ -315,9 +320,11 @@ def brand_photos(brand, rows):
 def photos():
     """Baixa só o que falta e apaga as fotos de marcas que saíram da lista."""
     stores, permits = json.loads(STORES.read_text("utf-8")), json.loads(PERMITS.read_text("utf-8"))
+    # Fotos com o rosto de alguém ou sem o produto, vistas uma a uma.
+    skip = set(json.loads(SKIP.read_text("utf-8")))
     PACKS.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(6) as crew:
-        found = dict(zip(permits, crew.map(lambda brand: brand_photos(brand, stores.get(brand, [])), permits)))
+        found = dict(zip(permits, crew.map(lambda brand: brand_photos(brand, stores.get(brand, []), skip), permits)))
     keep = {file for pictures in found.values() for file in pictures.values()}
     for file in PACKS.iterdir():
         if file.name not in keep:

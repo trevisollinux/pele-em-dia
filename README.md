@@ -91,7 +91,7 @@ python3 tools/catalog.py build   # gera public/catalog.js
 python3 tools/catalog.py photos  # baixa as fotos das marcas de data/photos.json para data/fotos
 ```
 
-A foto de um produto pertence à marca. Só entram as das marcas listadas em `data/photos.json`, no formato `{"Marca": "situação da autorização"}`. As fotos ficam fora do Git: `data/fotos` é copiada para o servidor, que a monta em `public/arte/produtos`. Para tirar uma marca, apague-a do arquivo, rode `photos` e copie de novo. Os demais produtos aparecem com a ilustração, a menos que a pessoa os fotografe.
+A foto de um produto pertence à marca. Só entram as das marcas listadas em `data/photos.json`, no formato `{"Marca": "situação da autorização"}`. As fotos ficam fora do Git: `data/fotos` é copiada para o servidor, que a monta em `public/arte/produtos`. `data/photos_skip.json` tira fotos avulsas, como as que mostram um rosto. Para tirar uma marca, apague-a do arquivo, rode `photos` e copie de novo. Os demais produtos aparecem com a ilustração, a menos que a pessoa os fotografe.
 
 As marcas sem loja legível usam `data/curated.json`. As ilustrações são representativas. O questionário apresenta uma estimativa sem valor diagnóstico, e as sugestões não avaliam fórmulas ou interações entre produtos.
 
