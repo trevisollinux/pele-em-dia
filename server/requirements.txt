@@ -6,3 +6,4 @@ httpx==0.29.0
 itsdangerous==2.2.0
 cryptography==51.0.1
 http-ece==1.2.3
+anthropic==2.25.0

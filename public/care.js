@@ -49,11 +49,11 @@ let current=''
 function openItem(id){current=id;drawItem()}
 function drawItem(){
  const p=find(current),n=stepOf(p),wash=p.area==='Cabelo',inPlan=state.plan.map(l=>l.includes(current)),at=modal.open?modal.scrollTop:0,on=document.activeElement?.dataset.focus,more=$('dialog details')?.open
- pop(steps[n][2]||'Outro cuidado',`<div class="hero">${bottle(p)}<div><p>${esc(displayName(p))}</p>${tagOf(p)}</div></div>
+ pop(steps[n][2]||'Outro cuidado',`<div class="hero">${bottle(p)}<div><p>${esc(displayName(p))}</p>${tagOf(p)}${isSuggestion(p)?'':`<button class="quiet" data-act="photoItem" data-focus="photoItem">${photoOk(p)?'Trocar a foto':'Pôr uma foto'}</button>`}</div></div>
  <p>${steps[n][5]}${p.brand?' Confira também o rótulo do seu produto.':''}</p>
  ${wash?`<p class="help">${p.turn?'Aparece nos dias de '+treatments[p.turn].name.toLowerCase()+' do cronograma.':'Aparece quando você lava o cabelo.'}</p>`:`<div class="chips">${names.map((t,i)=>chip(t,'itemTurn',inPlan[i],{n:i},i?'moon':'sun')).join('')}</div>${inPlan.some(Boolean)?'':'<p class="help">Sem horário, ele fica guardado em Produtos.</p>'}`}
- ${isSuggestion(p)?`<button class="main" data-act="swap" data-id="${current}">Colocar o meu produto</button><button class="quiet" data-act="itemDelete">Tirar da rotina</button>`
- :`${chipRow(p)}${buyLink(p)}<details ${more?'open':''}><summary>Dias e validade</summary>${dayFields(p,wash)}${lifeFields(p)}</details>
+ ${isSuggestion(p)?`${shootButtons(current)}<button class="quiet" data-act="swap" data-id="${current}">Procurar pelo nome</button><button class="quiet" data-act="itemDelete">Tirar da rotina</button>`
+ :`${chipRow(p)}${buyLink(p)}<details ${more?'open':''}><summary>Dias e validade</summary>${dayFields(p,wash)}${lifeFields(p)}${photoOk(p)?'<button class="quiet" data-act="photoOff">Voltar para a ilustração</button>':''}</details>
  <button class="main soft" data-act="swap" data-id="${current}">Trocar produto</button><button class="quiet" data-act="itemDelete">Excluir produto</button>`}`)
  modal.scrollTop=at;if(on)$(`dialog [data-focus="${on}"]`)?.focus({preventScroll:true})
 }

@@ -2,11 +2,13 @@
 
     python3 tools/catalog.py fetch [Marca ...]   lê as lojas e grava data/stores.json
     python3 tools/catalog.py build               gera public/catalog.js
+    python3 tools/catalog.py photos              baixa as fotos das marcas autorizadas e gera public/pictures.js
 
 Uma marca com loja em SOURCES usa os produtos da loja. As demais usam data/curated.json.
-As lojas publicam nome, código de barras, endereço e foto. O app usa só nome e categoria:
-a foto pertence à marca e só deve aparecer com autorização ou por programa de afiliados.
+As lojas publicam nome, código de barras, endereço e foto. A foto pertence à marca: só entra no app
+a de marcas listadas em data/photos.json, que registra de onde veio cada autorização.
 """
+import hashlib
 import html
 import json
 import re
@@ -14,12 +16,14 @@ import sys
 import time
 import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 import urllib.robotparser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STORES, CURATED, OUTPUT = ROOT / "data/stores.json", ROOT / "data/curated.json", ROOT / "public/catalog.js"
+PERMITS, PICTURES, PACKS = ROOT / "data/photos.json", ROOT / "public/pictures.js", ROOT / "public/arte/produtos"
 AGENT = "catalog-reader/1.0"
 GROUPS = ["Brasil", "Coreia do Sul", "Outros países"]
 # marca: (grupo, plataforma, loja)
@@ -268,11 +272,60 @@ def build():
     print(sum(len(rows) for g in brands for rows in g.values()), "produtos de", sum(map(len, brands)), "marcas")
 
 
+def small(url):
+    """Pede à própria loja a foto com 240 pixels de largura."""
+    if "/arquivos/ids/" in url:
+        return re.sub(r"/ids/(\d+)(-[^/]+)?/", r"/ids/\1-240-auto/", url)
+    parts = urllib.parse.urlsplit(url)
+    query = [(k, v) for k, v in urllib.parse.parse_qsl(parts.query) if k not in ("width", "height")]
+    return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode([*query, ("width", 240)])))
+
+
+def photos():
+    """Baixa só o que falta e apaga as fotos de marcas que saíram da lista."""
+    stores, permits, found = json.loads(STORES.read_text("utf-8")), json.loads(PERMITS.read_text("utf-8")), {}
+    PACKS.mkdir(parents=True, exist_ok=True)
+    kinds = {"image/webp": "webp", "image/jpeg": "jpg", "image/png": "png"}
+    for brand in permits:
+        rows, names = stores.get(brand, []), {name for *_, name in from_store(brand, stores.get(brand, []))}
+        pictures = found[brand] = {}
+        for row in rows:
+            name = tidy(row["name"], brand)
+            if name not in names or name in pictures or not row["image"]:
+                continue
+            stem = re.sub(r"[^a-z0-9]+", "-", plain(brand)).strip("-") + "-" + hashlib.sha256(row["image"].encode()).hexdigest()[:10]
+            file = next(PACKS.glob(stem + ".*"), None)
+            if not file:
+                try:
+                    request = urllib.request.Request(small(row["image"]), headers={"User-Agent": AGENT, "Accept": "image/webp,image/jpeg,image/png"})
+                    with urllib.request.urlopen(request, timeout=30) as response:
+                        kind, data = kinds.get(response.headers.get_content_type()), response.read()
+                except OSError as error:
+                    print(f"{brand}: {name} falhou ({error})")
+                    continue
+                if not kind or len(data) > 80_000:
+                    print(f"{brand}: {name} veio em formato ou tamanho inesperado, pulando")
+                    continue
+                file = PACKS / f"{stem}.{kind}"
+                file.write_bytes(data)
+                time.sleep(0.2)
+            pictures[name] = file.name
+        print(f"{brand}: {len(pictures)} fotos de {len(names)} produtos")
+    keep = {file for pictures in found.values() for file in pictures.values()}
+    for file in PACKS.iterdir():
+        if file.name not in keep:
+            file.unlink()
+    PICTURES.write_text("// Gerado por tools/catalog.py. Não edite à mão. Fotos oficiais, só das marcas em data/photos.json.\n"
+                        f"const pictures={json.dumps(found, ensure_ascii=False, separators=(',', ':'))}\n", "utf-8")
+
+
 if __name__ == "__main__":
     command, args = (sys.argv[1] if len(sys.argv) > 1 else ""), sys.argv[2:]
     if command == "fetch":
         fetch(args)
     elif command == "build":
         build()
+    elif command == "photos":
+        photos()
     else:
         sys.exit(__doc__)

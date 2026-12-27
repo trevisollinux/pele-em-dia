@@ -78,6 +78,9 @@ header+.card{margin-top:20px}.card+.card,.chips+.card,.pad+.card{margin-top:14px
 .plain{min-height:64px}
 .bottle{flex:none;width:44px;height:58px;position:relative}
 .bottle img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.photo img,.pack img{object-fit:cover;border-radius:10px}
+/* O fundo branco das fotos das marcas some no cartão. */
+.pack img{mix-blend-mode:multiply}
 .text{flex:1;overflow-wrap:anywhere}
 .text b,.text small{display:block}
 .text b{font-weight:600;font-size:1.18rem;line-height:1.2}
@@ -88,6 +91,7 @@ header+.card{margin-top:20px}.card+.card,.chips+.card,.pad+.card{margin-top:14px
 .mark .slice{width:46px}
 [aria-checked=true] .text b{color:var(--soft);font-weight:500}
 [aria-checked=true] .bottle{opacity:.6}
+.seen [aria-checked=true] .text b{color:var(--ink);font-weight:600}.seen [aria-checked=true] .bottle{opacity:1}
 .fresh .slice{animation:land .45s cubic-bezier(.2,.8,.3,1.2)}
 @keyframes land{from{transform:scale(1.7) rotate(-50deg);opacity:0}}
 .slice{display:block;aspect-ratio:1;border-radius:50%}
@@ -177,7 +181,14 @@ dialog p{margin-top:10px}
 .over{margin:0 0 4px!important;color:var(--soft);font-weight:600}
 .hero{display:flex;gap:18px;align-items:center;margin-top:10px}
 .hero .bottle{width:78px;height:108px}
+.hero .quiet{margin:2px 0 0;padding:0;text-align:left}
 .hero p{margin:0;font-size:1.15rem;overflow-wrap:anywhere}
+.hero .photo img,.hero .pack img{border-radius:16px}
+.shot{margin-top:14px}
+.shot img{border-radius:18px;max-height:46dvh;max-width:100%;margin:auto}
+.small{display:flex;gap:14px;align-items:center;margin-bottom:14px}.small img{width:66px;margin:0;border-radius:12px;flex:none}.small p{margin:0}
+.reading img{animation:reading 1.4s ease-in-out infinite alternate}
+@keyframes reading{to{opacity:.55}}
 details{margin-top:14px;border-block:1px solid var(--line)}
 summary{min-height:54px;display:flex;align-items:center;justify-content:space-between;font-weight:600;cursor:pointer}
 summary:after{content:"";width:9px;height:9px;margin-right:6px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}

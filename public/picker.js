@@ -6,18 +6,20 @@ const catalog=brands.flatMap(group=>Object.entries(group).flatMap(([brand,rows])
  return {brand,area,step,img,name,terms:clean(brand+name+area+synonyms[step])}
 })))
 const displayName=p=>[p.brand,p.name].filter(Boolean).join(' · ')
-let swapping='',query='',found=[],limit=12
-// `id` é o produto a trocar. Sem ele, a busca acrescenta um produto novo.
-function openPicker(id=''){
- swapping=id;query='';limit=12
- pop(id?'Qual você usa?':'Adicionar produto','<input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="Marca ou nome do produto" placeholder="Marca ou nome"><ul id="found" class="list" aria-live="polite"></ul>')
+let swapping='',query='',found=[],limit=12,carried=''
+// `id` é o produto a trocar. Sem ele, a busca acrescenta um produto novo. `photo` acompanha o produto escolhido.
+function openPicker(id='',photo='',note=''){
+ swapping=id;query='';limit=12;carried=photo
+ pop(photo?'Qual é este?':id?'Qual você usa?':'Adicionar produto',`${photo?`<div class="shot small"><img src="${photo}" alt="A sua foto">${note?`<p>${note}</p>`:''}</div>`:''}<input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="Marca ou nome do produto" placeholder="Marca ou nome"><ul id="found" class="list" aria-live="polite"></ul>${photo?'':`<div id="shoot">${shootButtons(id)}</div>`}`)
  $('#q').focus();showFound()
 }
+const shootButtons=(id='')=>`<button class="main" data-act="photo" data-id="${id}">${ic('camera',22)}Fotografar</button><button class="quiet" data-act="photo" data-f="album" data-id="${id}">Escolher uma foto</button>`
 function showFound(){
  const terms=query.trim().split(/\s+/).map(clean).filter(Boolean),old=find(swapping),text=query.trim()
  found=terms.length?catalog.filter(p=>(!old||p.area===old.area)&&terms.every(t=>p.terms.includes(t))):[]
  // Ao trocar, os produtos da mesma etapa aparecem primeiro.
  if(old)found.sort((a,b)=>(stepTypes[b.step]===old.step)-(stepTypes[a.step]===old.step))
+ if($('#shoot'))$('#shoot').hidden=!!text
  $('#found').innerHTML=found.slice(0,limit).map((p,n)=>`<li><button class="row" data-act="usePick" data-n="${n}">${bottle(p)}<span class="text"><b>${esc(p.name)}</b><small>${esc(p.brand)} · ${steps[p.step][1].toLowerCase()}</small></span></button></li>`).join('')
   +(found.length>limit?'<li><button class="quiet" data-act="moreFound">Mostrar mais</button></li>':'')
   +(terms.length&&!found.length?'<li><p>Não achei no catálogo. Tente só a marca ou use o nome que você digitou.</p></li>':'')
@@ -36,15 +38,25 @@ acts.useText=()=>{
  const list=a=>steps.map((s,n)=>areaOf(n)===a?`<button class="chip" data-act="useKind" data-n="${n}">${s[1]}</button>`:'').join('')
  query=name;pop('Para que serve?',`<p>${esc(name)}</p>${places.map(a=>`<h3>${a}</h3><div class="chips">${list(a)}</div>`).join('')}`)
 }
-acts.useKind=({n})=>useProduct({brand:'',name:query,step:n,img:[0,1,2,3,12,8,3,6,6,5,5,9,6,10,8,7,1][n]})
-function useProduct({brand,name,step,img}){
- const item={step:stepTypes[step],name,img,area:areaOf(step),brand},old=find(swapping)
+// Ilustração de cada etapa para o que não vem do catálogo.
+const drawingOf=[0,1,2,3,12,8,3,6,6,5,5,9,6,10,8,7,1]
+acts.useKind=({n})=>useProduct({brand:'',name:query,step:n,img:drawingOf[n]})
+function useProduct(pick){
+ const {brand,name,step,img,photo=carried}=pick,old=find(swapping)
  if(old){
+  const item=itemOf({brand,name,step,img,photo})
   // Na mesma etapa, ele entra no lugar do anterior, com os mesmos horários e dias. A validade recomeça.
   if(old.step!==item.step)delete old.turn
-  Object.assign(old,item);['opened','pao','low'].forEach(k=>delete old[k]);sortPlan()
+  delete old.photo;Object.assign(old,item);['opened','pao','low'].forEach(k=>delete old[k]);sortPlan()
   modal.close();save('Produto trocado.');draw();return
  }
+ const id=putProduct({brand,name,step,img,photo})
+ save('Entrou na sua rotina.');draw();openItem(id)
+}
+const itemOf=({brand,name,step,img,photo})=>({step:stepTypes[step],name,img,area:areaOf(step),brand,...(photo&&{photo})})
+// Põe um produto novo na rotina e devolve o id dele.
+function putProduct(pick){
+ const item=itemOf(pick),{name,step}=pick
  if(item.area==='Corpo'&&!bodyOn())turnBody(true)
  if(item.area==='Cabelo'&&!hasHair(state.profile?.area))retune({...blank(),...state.profile,area:withPlace(state.profile?.area,2),hairStart:monday(today())})
  if(step===13)item.turn=maskTurn(name)
@@ -60,7 +72,7 @@ function useProduct({brand,name,step,img}){
   const on=item.area==='Cabelo'?[state.profile.washAt===0,state.profile.washAt===1]:steps[step][4]
   on.forEach((yes,i)=>yes&&place(i,id))
  }
- save('Entrou na sua rotina.');draw();openItem(id)
+ return id
 }
 // A máscara de cabelo segue o cronograma quando o nome diz de que tipo ela é.
 function maskTurn(name){
