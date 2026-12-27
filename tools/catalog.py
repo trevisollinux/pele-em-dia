@@ -2,11 +2,12 @@
 
     python3 tools/catalog.py fetch [Marca ...]   lê as lojas e grava data/stores.json
     python3 tools/catalog.py build               gera public/catalog.js
-    python3 tools/catalog.py photos              baixa as fotos das marcas autorizadas e gera public/pictures.js
+    python3 tools/catalog.py photos              baixa as fotos das marcas de data/photos.json para data/fotos
 
 Uma marca com loja em SOURCES usa os produtos da loja. As demais usam data/curated.json.
 As lojas publicam nome, código de barras, endereço e foto. A foto pertence à marca: só entra no app
-a de marcas listadas em data/photos.json, que registra de onde veio cada autorização.
+a de marcas listadas em data/photos.json, que registra a situação de cada uma. As fotos não vão para
+o Git: a pasta data/fotos é copiada para o servidor.
 """
 import hashlib
 import html
@@ -19,11 +20,12 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import urllib.robotparser
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STORES, CURATED, OUTPUT = ROOT / "data/stores.json", ROOT / "data/curated.json", ROOT / "public/catalog.js"
-PERMITS, PICTURES, PACKS = ROOT / "data/photos.json", ROOT / "public/pictures.js", ROOT / "public/arte/produtos"
+PERMITS, PACKS = ROOT / "data/photos.json", ROOT / "data/fotos"
 AGENT = "catalog-reader/1.0"
 GROUPS = ["Brasil", "Coreia do Sul", "Outros países"]
 # marca: (grupo, plataforma, loja)
@@ -281,42 +283,47 @@ def small(url):
     return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode([*query, ("width", 240)])))
 
 
+def brand_photos(brand, rows):
+    """Baixa o que falta de uma marca, uma foto por vez, e devolve {nome: arquivo}."""
+    names, pictures = {name for *_, name in from_store(brand, rows)}, {}
+    kinds = {"image/webp": "webp", "image/jpeg": "jpg", "image/png": "png"}
+    for row in rows:
+        name = tidy(row["name"], brand)
+        if name not in names or name in pictures or not row["image"]:
+            continue
+        stem = re.sub(r"[^a-z0-9]+", "-", plain(brand)).strip("-") + "-" + hashlib.sha256(row["image"].encode()).hexdigest()[:10]
+        file = next(PACKS.glob(stem + ".*"), None)
+        if not file:
+            try:
+                request = urllib.request.Request(small(row["image"]), headers={"User-Agent": AGENT, "Accept": "image/webp,image/jpeg,image/png"})
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    kind, data = kinds.get(response.headers.get_content_type()), response.read()
+            except OSError as error:
+                print(f"{brand}: {name} falhou ({error})", flush=True)
+                continue
+            if not kind or len(data) > 80_000:
+                print(f"{brand}: {name} veio em formato ou tamanho inesperado, pulando", flush=True)
+                continue
+            file = PACKS / f"{stem}.{kind}"
+            file.write_bytes(data)
+            time.sleep(0.2)
+        pictures[name] = file.name
+    print(f"{brand}: {len(pictures)} fotos de {len(names)} produtos", flush=True)
+    return pictures
+
+
 def photos():
     """Baixa só o que falta e apaga as fotos de marcas que saíram da lista."""
-    stores, permits, found = json.loads(STORES.read_text("utf-8")), json.loads(PERMITS.read_text("utf-8")), {}
+    stores, permits = json.loads(STORES.read_text("utf-8")), json.loads(PERMITS.read_text("utf-8"))
     PACKS.mkdir(parents=True, exist_ok=True)
-    kinds = {"image/webp": "webp", "image/jpeg": "jpg", "image/png": "png"}
-    for brand in permits:
-        rows, names = stores.get(brand, []), {name for *_, name in from_store(brand, stores.get(brand, []))}
-        pictures = found[brand] = {}
-        for row in rows:
-            name = tidy(row["name"], brand)
-            if name not in names or name in pictures or not row["image"]:
-                continue
-            stem = re.sub(r"[^a-z0-9]+", "-", plain(brand)).strip("-") + "-" + hashlib.sha256(row["image"].encode()).hexdigest()[:10]
-            file = next(PACKS.glob(stem + ".*"), None)
-            if not file:
-                try:
-                    request = urllib.request.Request(small(row["image"]), headers={"User-Agent": AGENT, "Accept": "image/webp,image/jpeg,image/png"})
-                    with urllib.request.urlopen(request, timeout=30) as response:
-                        kind, data = kinds.get(response.headers.get_content_type()), response.read()
-                except OSError as error:
-                    print(f"{brand}: {name} falhou ({error})")
-                    continue
-                if not kind or len(data) > 80_000:
-                    print(f"{brand}: {name} veio em formato ou tamanho inesperado, pulando")
-                    continue
-                file = PACKS / f"{stem}.{kind}"
-                file.write_bytes(data)
-                time.sleep(0.2)
-            pictures[name] = file.name
-        print(f"{brand}: {len(pictures)} fotos de {len(names)} produtos")
+    with ThreadPoolExecutor(6) as crew:
+        found = dict(zip(permits, crew.map(lambda brand: brand_photos(brand, stores.get(brand, [])), permits)))
     keep = {file for pictures in found.values() for file in pictures.values()}
     for file in PACKS.iterdir():
         if file.name not in keep:
             file.unlink()
-    PICTURES.write_text("// Gerado por tools/catalog.py. Não edite à mão. Fotos oficiais, só das marcas em data/photos.json.\n"
-                        f"const pictures={json.dumps(found, ensure_ascii=False, separators=(',', ':'))}\n", "utf-8")
+    (PACKS / "lista.js").write_text(f"const pictures={json.dumps(found, ensure_ascii=False, separators=(',', ':'))}\n", "utf-8")
+    print(len(keep), "fotos")
 
 
 if __name__ == "__main__":

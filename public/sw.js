@@ -2,7 +2,7 @@
 // Fontes, ícones e pinturas: usa a cópia guardada. Ao trocar um desses arquivos, mude o número do cache.
 const cacheName='pele-em-dia-4'
 const art=['pump0','gota0','pote0','tubo0','frasco0','pump1','tubo1','frasco1','gota2','pote2','tubo2','frasco2','cimento',...['fatia1','fatia2','fatia3','meia','inteira','ramo','marca'].map(n=>'pepino/'+n),'laranja/marca','figo/marca']
-const files=['./','style.css','base.js','art.js','water.js','catalog.js','pictures.js','picker.js','photo.js','skin.js','hair.js','care.js','suggest.js','goals.js','app.js','start.js','remind.js','account.js','app.webmanifest','pepino-32.png','pepino-192.png','livvic-400.woff2','livvic-500.woff2','livvic-600.woff2',...art.map(n=>`arte/${n}.webp`)]
+const files=['./','style.css','base.js','art.js','water.js','catalog.js','arte/produtos/lista.js','picker.js','photo.js','skin.js','hair.js','care.js','suggest.js','goals.js','app.js','start.js','remind.js','account.js','app.webmanifest','pepino-32.png','pepino-192.png','livvic-400.woff2','livvic-500.woff2','livvic-600.woff2',...art.map(n=>`arte/${n}.webp`)]
 self.addEventListener('install',e=>{e.waitUntil(caches.open(cacheName).then(c=>c.addAll(files)));self.skipWaiting()})
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(all=>Promise.all(all.filter(n=>n!==cacheName).map(n=>caches.delete(n)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{

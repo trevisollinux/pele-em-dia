@@ -28,7 +28,7 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | `catalog.js` | Catálogo gerado por `tools/catalog.py` |
 | `picker.js` | Busca e escolha de produtos |
 | `photo.js` | Foto do produto: câmera, miniatura e escolha do que foi reconhecido |
-| `pictures.js` | Fotos oficiais das marcas, gerado por `tools/catalog.py` |
+| `arte/produtos/` | Lugar das fotos oficiais das marcas. No repositório, só uma lista vazia |
 | `goals.js` | Dias seguidos, metas e compartilhamento |
 | `remind.js` | Lembretes por notificação, instruções do iPhone e agenda como alternativa |
 | `account.js` | Login, sincronização, exclusão da conta e link da Amazon |
@@ -88,10 +88,10 @@ A leitura só funciona com `ANTHROPIC_API_KEY` e `PHOTO_MODEL` definidos. Sem el
 ```sh
 python3 tools/catalog.py fetch   # lê as lojas oficiais e grava data/stores.json, fora do Git
 python3 tools/catalog.py build   # gera public/catalog.js
-python3 tools/catalog.py photos  # baixa as fotos das marcas autorizadas e gera public/pictures.js
+python3 tools/catalog.py photos  # baixa as fotos das marcas de data/photos.json para data/fotos
 ```
 
-A foto de um produto pertence à marca. Só entram as das marcas listadas em `data/photos.json`, no formato `{"Marca": "de onde veio a autorização"}`. As demais aparecem com a ilustração, a menos que a pessoa fotografe o produto dela.
+A foto de um produto pertence à marca. Só entram as das marcas listadas em `data/photos.json`, no formato `{"Marca": "situação da autorização"}`. As fotos ficam fora do Git: `data/fotos` é copiada para o servidor, que a monta em `public/arte/produtos`. Para tirar uma marca, apague-a do arquivo, rode `photos` e copie de novo. Os demais produtos aparecem com a ilustração, a menos que a pessoa os fotografe.
 
 As marcas sem loja legível usam `data/curated.json`. As ilustrações são representativas. O questionário apresenta uma estimativa sem valor diagnóstico, e as sugestões não avaliam fórmulas ou interações entre produtos.
 

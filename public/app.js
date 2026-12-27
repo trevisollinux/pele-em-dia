@@ -157,7 +157,7 @@ Object.assign(acts,{
  feel:({f,n})=>{const list=f==='feelHair'?hairFeelings:feelings,v=list[n]??state.diary[day]?.[f];setLog({[f]:state.diary[day]?.[f]===v?'':v});draw()},
  reset:()=>ask('Apagar tudo?','Produtos, marcações e anotações '+(account.user?'serão apagados da sua conta e de todos os seus aparelhos.':'deste navegador serão apagados.')+' Não dá para desfazer.','Apagar tudo','confirmReset'),
  confirmReset:()=>{turnOff();localStorage.removeItem(skipKey);state=seed();day=today();shown=turnNow();save('Pronto, começou de novo.');go('home')},
- about:()=>pop('Sobre o Pele em Dia',`<p>Um diário para organizar seus produtos e acompanhar os cuidados com rosto, corpo e cabelo.</p><p>As sugestões são gerais. Elas não fazem diagnóstico nem avaliam fórmulas, e um produto no catálogo não é recomendação de uso. Para tratamentos, siga o seu dermatologista.</p>
+ about:()=>pop('Sobre o Pele em Dia',`<p>Um diário para organizar seus produtos e acompanhar os cuidados com rosto, corpo e cabelo.</p><p>As sugestões são gerais. Elas não fazem diagnóstico nem avaliam fórmulas, e um produto no catálogo não é recomendação de uso. Para tratamentos, siga o seu dermatologista.</p><p>Marcas e fotos oficiais pertencem aos seus donos. O app não tem vínculo com eles.</p>
  <p>${account.user?'Seu diário fica neste navegador e na sua conta.':'Seu diário fica só neste navegador.'}${account.api?' <a href="privacidade">Política de privacidade</a>.':''}</p>${account.amazon?`<p class="help">${amazonNote}</p>`:''}`)
 })
 document.addEventListener('click',e=>{

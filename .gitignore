@@ -9,4 +9,6 @@ __pycache__/
 .pytest_cache/
 .venv/
 data/stores.json
+data/photos.json
+data/fotos/
 moved/previa/
