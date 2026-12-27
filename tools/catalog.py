@@ -421,10 +421,15 @@ def shrink(data):
 
 def brand_photos(brand, rows, skip, named):
     """Baixa o que falta de uma marca, uma foto por vez, e devolve {nome: arquivo}."""
-    pictures, names = {}, set(named.values()) if named else {name for *_, name in from_store(brand, rows)}
+    pictures, items = {}, from_store(brand, rows)
+    names = set(named.values()) if named else {name for *_, name in items}
+    # Nas farmácias, outra ficha do mesmo produto pode ter uma foto melhor que a da ficha que deu o nome.
+    twins = {same_product(brand, step, name): name for step, _, name in items} if len(SOURCES.get(brand, ())) > 3 else {}
     kinds = {"image/webp": "webp", "image/jpeg": "jpg", "image/png": "png"}
     for row in rows:
         name = named.get(row["url"]) if named else tidy(row["name"], brand)
+        if twins and name not in names and not is_bundle(name) and (kind := classify(f"{name} capilar" if brand in HAIR_BRANDS else name, row["category"])):
+            name = twins.get(same_product(brand, kind[0], name))
         if name not in names or name in pictures or not row["image"]:
             continue
         stem = re.sub(r"[^a-z0-9]+", "-", plain(brand)).strip("-") + "-" + hashlib.sha256(row["image"].encode()).hexdigest()[:10]

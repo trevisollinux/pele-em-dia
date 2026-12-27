@@ -8,7 +8,7 @@ const clean=read('picker.js').match(/^const clean=.*$/m)[0]
 // Um catálogo pequeno, com vizinhos fáceis de confundir. Os textos dos rótulos vieram de fotos de verdade.
 const rows=[['CeraVe',0,'Gel de Limpeza Antiacne para Pele Oleosa Acne Control'],['CeraVe',2,'Loção Hidratante'],['CeraVe',5,'Creme para Mãos'],
  ['La Roche-Posay',2,'Creme Multirreparador Cicaplast Baume B5'],['La Roche-Posay',3,'Protetor Solar Anthelios Airlicium FPS 30'],['La Roche-Posay',3,'Protetor Solar Anthelios Airlicium FPS 70'],
- ['Principia',3,'Protetor Solar PS-01 FPS 60'],['Principia',1,'Sérum GR-2 Granactive Retinoide'],['Creamy',2,'Calming Cream'],['Natura',1,'Chronos Derma Sérum'],['Cetaphil',2,'Loção Hidratante']]
+ ['Principia',3,'Protetor Solar PS-01 FPS 60'],['Principia',1,'Sérum GR-2 Granactive Retinoide'],['Creamy',2,'Calming Cream'],['Natura',1,'Chronos Derma Sérum'],['Neutrogena',2,'Hidratante Facial Hydro Boost Water Gel'],['Neutrogena',3,'Protetor Solar Facial Sun Fresh Hydro Boost FPS 50'],['Cetaphil',2,'Loção Hidratante']]
 const box={catalog:rows.map(([brand,step,name])=>({brand,step,name}))}
 vm.createContext(box)
 vm.runInContext(`${clean}\n${read('lens.js')}\nglobalThis.look=lookAlike`,box)
@@ -33,4 +33,9 @@ test('palavra comum não vira marca',()=>{
  assert.equal(look(['ULTRA FACIAL CREAM'],['natural']).brand,'')
  assert.deepEqual(look(['Cetaphil',90]),{brand:'Cetaphil',names:[]})
  assert.deepEqual(look(['xyzzy']),{brand:'',names:[]})
+})
+test('protetor vem antes do hidratante da mesma linha',()=>{
+ const line=[['Neutrogena',50],['Hydro',90],['Boost',90],['water gel lotion',40]]
+ assert.match(look(...line,['sunscreen',40],['50',80]).names[0],/FPS 50$/)
+ assert.match(look(...line).names[0],/Water Gel$/)
 })

@@ -38,7 +38,7 @@ function lookAlike(lines,most=6){
  const read=new Map,glued=lines.map(l=>({s:clean(l.text),big:.4+.6*Math.min(1,size(l)/tall)}))
  lines.forEach((l,i)=>labelWords(l.text).forEach(w=>read.set(w,Math.max(read.get(w)||0,glued[i].big))))
  const words=[...read.keys()],text=words.join(' '),whole=glued.map(l=>l.s).join(' '),joined=whole.replaceAll(' ','')
- const kinds=labelKinds.map(k=>!!k?.test(text)),sunny=/\b(fps\d*|uva|uvb)\b/.test(text)
+ const kinds=labelKinds.map(k=>!!k?.test(text)),sunny=/\b(fps\d*|uva|uvb|sunscreen|solar|solaire)\b/.test(text)
  // O leitor às vezes junta ou erra letras. Palavra longa aceita um ou dois erros; código e número, nenhum.
  const found=w=>{
   if(read.has(w))return read.get(w)
@@ -63,6 +63,8 @@ function lookAlike(lines,most=6){
   let got=0,total=0,wrong=false
   for(const w of words){const v=index.weight.get(w),h=hits.get(w);total+=v;got+=v*h;if(!h&&sunny&&/^fps\d/.test(w))wrong=true}
   const b=brands.get(brand)
+  // Se o rótulo fala em proteção solar, o hidratante da mesma linha não é o produto.
+  if(kinds[3]&&![3,6].includes(p.step)&&!words.some(w=>/^fps/.test(w)))wrong=true
   // Marca lida na foto pesa muito: se a foto mostra outra marca, este perde a vez. O FPS diferente também conta contra.
   return {p,got,score:(got*Math.sqrt(got/(total||1))+5*b+(kinds[p.step]?1.5:0))*(known&&!b?.45:1)*(wrong?.8:1)}
  }).filter(r=>r.got>0&&r.score>(known?4:6)).sort((a,b)=>b.score-a.score)
