@@ -21,7 +21,7 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | `art.js`, `arte/` | Ícones, embalagens e as pinturas de cada fruta |
 | `water.js` | Reflexos de água do fundo e frutas boiando |
 | `app.js` | Dados do diário e as telas Rotina, Produtos, Diário e Perfil |
-| `start.js` | Primeira visita: perguntas que montam a rotina e resumo do que foi montado |
+| `start.js` | Primeira visita: a tela que monta a rotina e o resumo do que foi montado |
 | `suggest.js` | Rotina sugerida a partir do perfil |
 | `skin.js`, `hair.js` | Tipo de pele, dicas, cabelo e cronograma capilar |
 | `care.js` | Ficha do produto, dias de uso, validade e cuidados do dia |
@@ -39,7 +39,7 @@ A fonte é Livvic, com a licença em `livvic.txt`.
 
 A referência é um spa botânico: água rasa sobre cimento queimado claro, frutas em aquarela boiando e placas brancas para ler e tocar. A rodela da fruta marca o cuidado feito. Em Perfil, a pessoa escolhe entre pepino, laranja e figo. A escolha fica no aparelho, em `peleemdia.fruta.v1`, e muda as pinturas de `arte/<fruta>/` e as cores de ação em `style.css`. De noite, a luz fica quente.
 
-Quem abre o app pela primeira vez cai direto em “Do que você quer cuidar?” e responde de duas a quatro perguntas, conforme a escolha. Marcar essa resposta já ensina o gesto da rotina, por isso não há tela de apresentação. Quem pula recebe a rotina básica pronta. As perguntas não voltam, salvo depois de apagar tudo ou sair da conta, e pele e cabelo podem ser ajustados em Perfil.
+Quem abre o app pela primeira vez cai direto em “Do que você quer cuidar?” e, na mesma tela, escolhe o tipo de pele do rosto, o do corpo e o tipo de cabelo. Só entra na rotina a parte que ela escolher, e não há tela de apresentação. Quem pula recebe a rotina básica pronta. As perguntas não voltam, salvo depois de apagar tudo ou sair da conta, e pele e cabelo podem ser ajustados em Perfil.
 
 ## Servidor
 

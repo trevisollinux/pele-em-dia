@@ -37,7 +37,7 @@ function draw(top){
  $('meta[name=theme-color]').content=night?'#e0ccab':'#ebe6db'
  main.innerHTML=first?startPage():(pages[page]||home)()
  $('nav').innerHTML=tabs.map(([k,icon,t])=>`<button data-act="go" data-f="${k}" data-focus="nav${k}" ${tab===k?'aria-current="page"':''}>${ic(icon)}${t}</button>`).join('')
- globalThis.setFloats?.(first?3+Math.min(1,intro.at):page==='home'?3+count(shown):2)
+ globalThis.setFloats?.(first?3+introCare().filter(Boolean).length:page==='home'?3+count(shown):2)
  fresh=''
  if(top)scrollTo(0,0)
  if(focus&&!modal.open)$(`[data-focus="${focus}"]`)?.focus({preventScroll:true})
@@ -51,7 +51,7 @@ function go(next){
  }else history.go(-depth)
  page=next;draw(true)
 }
-addEventListener('popstate',e=>{const next=e.state?.page||'home';intro.at=e.state?.intro||0;if(next!==page||isNew()){page=next;draw(true)}})
+addEventListener('popstate',e=>{const next=e.state?.page||'home';if(next!==page){page=next;draw(true)}})
 
 function home(){
  const list=planOn(shown,day),left=list.length-count(shown),hair=list.some(id=>placeOf(id)==='Cabelo'),now=day===today()

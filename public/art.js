@@ -6,7 +6,7 @@ const icons={
  me:'M4.5 20.5c0-4 3.5-6 7.5-6s7.5 2 7.5 6M12 3.5a4 4 0 1 0 0 8 4 4 0 1 0 0-8Z',
  sun:'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8ZM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3 19 19M5 19l1.7-1.7M17.3 6.7 19 5',
  moon:'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z',
- left:'m14.5 5-7 7 7 7',right:'m9.5 5 7 7-7 7',check:'m5 12.5 4.5 4.5L19 7',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M6 18 18 6',
+ left:'m14.5 5-7 7 7 7',right:'m9.5 5 7 7-7 7',down:'m5 9.5 7 7 7-7',check:'m5 12.5 4.5 4.5L19 7',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M6 18 18 6',
  share:'M12 15V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'
 }
 const ic=(name,size=24)=>`<svg aria-hidden="true" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`

@@ -1,53 +1,51 @@
-// Primeira visita: de duas a quatro perguntas, que montam a rotina.
+// Primeira visita: uma tela só, com o tipo de pele do rosto, o do corpo e o de cabelo. As respostas montam a rotina.
 // Aparece no lugar da Rotina enquanto o diário estiver intocado. As respostas só valem no fim.
 const skipKey=db+'.inicio'
-const freshIntro=()=>({at:0,care:[true,false,false],skin:null,bodySkin:null,hair:4,washDays:[],washAt:1})
+const freshIntro=()=>({open:-1,skin:null,bodySkin:null,hair:null,washDays:[],washAt:1})
 let intro=freshIntro()
 // Na volta do login, espera o diário da conta chegar antes de tratar a pessoa como nova.
 let arriving=/[?&]conta=ok\b/.test(location.search)
 const isNew=()=>!arriving&&!localStorage.getItem(skipKey)&&same(state,seed())
 
-// A pergunta é sobre o que ela sente. O nome do tipo vem embaixo, para quem já sabe o seu. A ordem é a de `skins` e `bodySkins`.
-const introAsk={
- skin:['Como é a pele do rosto?',[['Confortável','Pele normal'],['Repuxa ou fica áspero','Pele seca'],['Brilha na testa e no nariz','Pele mista'],['Brilha quase todo','Pele oleosa'],['Arde ou coça com cosméticos','Pele sensível'],['Não sei dizer']]],
- bodySkin:['Como é a pele do corpo?',[['Confortável','Pele normal'],['Repuxa um pouco','Pele seca'],['Fica áspera ou esbranquiçada','Pele muito seca'],['Oleosa nas costas ou no peito','Pele oleosa'],['Arde ou coça com sabonete','Pele sensível'],['Não sei dizer']]]
-}
-const introSteps=()=>['care',...['skin','bodySkin','hair'].filter((_,n)=>intro.care[n])]
+// Uma entrada para cada item de `places`. O nome do tipo vem antes, e a descrição ajuda quem não sabe o seu.
+// A ordem dos tipos é a de `skins`, `bodySkins` e `hairTypes`.
+const unsure=['Não sei dizer','Começamos pelo básico']
+const introAsk=[
+ {f:'skin',ask:'Escolha o tipo de pele',list:[['Normal','Confortável o dia todo'],['Seca','Repuxa ou fica áspera'],['Mista','Brilha só na testa e no nariz'],['Oleosa','Brilha no rosto quase todo'],['Sensível','Arde ou coça com cosméticos'],unsure]},
+ {f:'bodySkin',ask:'Escolha o tipo de pele',list:[['Normal','Confortável, mesmo sem creme'],['Seca','Repuxa um pouco depois do banho'],['Muito seca','Fica áspera ou esbranquiçada'],['Oleosa','Oleosidade nas costas ou no peito'],['Sensível','Arde ou coça com sabonete'],unsure]},
+ {f:'hair',ask:'Escolha o tipo de fio',list:hairTypes.map(t=>[t])}
+]
+const introCare=()=>introAsk.map(({f})=>intro[f]!=null)
 function startPage(){
- const list=introSteps(),at=Math.min(intro.at,list.length-1),kind=list[at]
- const next=(off='')=>`<button class="main" data-act="introNext" data-focus="introNext" ${off}>${at<list.length-1?'Continuar':'Ver minha rotina'}</button>`
- // A primeira pergunta é também a apresentação: marcar o que se quer cuidar é o mesmo gesto da rotina.
- if(kind==='care')return `<header class="ask"><p class="brand">Pele em Dia</p><h1 tabindex="-1">Do que você quer cuidar?</h1><p>O app monta a sua rotina, de manhã e à noite. Sem cadastro.</p></header>
- <ul class="card list">${places.map((t,n)=>`<li><button class="row" role="checkbox" aria-checked="${intro.care[n]}" data-act="introCare" data-n="${n}" data-focus="care${n}">${bottle({img:[2,12,9][n],area:t})}<span class="text"><b>${t}</b></span><span class="mark">${intro.care[n]?slice():''}</span></button></li>`).join('')}</ul>${next(intro.care.some(Boolean)?'':'disabled')}
+ const care=introCare()
+ const area=({f,ask,list},n)=>{
+  const v=intro[f],open=intro.open===n,said=v==null?ask:v===list.length-1||n===2?list[v][0]:'Pele '+list[v][0].toLowerCase()
+  return `<li><button class="row" data-act="introOpen" data-n="${n}" data-focus="area${n}" aria-expanded="${open}">${bottle({img:[2,12,9][n],area:places[n]})}<span class="text"><b>${places[n]}</b><small>${said}</small></span>${care[n]?`<span class="done">${slice()}</span>`:ic('down',22)}</button>
+  ${open?`<ul class="types" aria-label="${places[n]}: ${ask.toLowerCase()}">${list.map(([t,s],i)=>`<li><button class="row plain" data-act="introPick" data-f="${f}" data-n="${i}" aria-pressed="${v===i}"><span class="text"><b>${t}</b>${s?`<small>${s}</small>`:''}</span>${v===i?ic('check',20):''}</button></li>`).join('')}${care[n]?`<li><button class="quiet" data-act="introDrop" data-f="${f}">Deixar o ${places[n].toLowerCase()} de fora</button></li>`:''}</ul>`:''}
+  ${n===2&&care[2]&&!open?`<div class="days"><h2>Em que dias você lava?</h2><div class="week7">${weekdays.map((t,d)=>chip(t,'introWash',intro.washDays.includes(d),{f:'washDays',n:d})).join('')}</div>
+  ${intro.washDays.length?`<div class="chips">${names.map((t,i)=>chip(t,'introWash',intro.washAt===i,{f:'washAt',n:i})).join('')}</div>`:'<p class="help">Sem dia fixo? Deixe em branco.</p>'}</div>`:''}</li>`
+ }
+ return `<header class="ask"><p class="brand">Pele em Dia</p><h1 tabindex="-1">Do que você quer cuidar?</h1><p>Diga o tipo e o app monta a sua rotina, de manhã e à noite. Sem cadastro.</p></header>
+ <ul class="card list">${introAsk.map(area).join('')}</ul>
+ <button class="main" data-act="introDone" ${care.some(Boolean)?'':'disabled'}>Ver minha rotina</button>
  <div class="pair">${account.login&&!account.user?'<button class="quiet" data-act="haveAccount">Já tenho conta</button>':''}<button class="quiet" data-act="introSkip">Pular</button></div>`
- const head=title=>`<header class="ask"><button class="back" data-act="introBack" aria-label="Voltar">${ic('left',26)}</button><p class="count">Pergunta ${at+1} de ${list.length}</p><h1 tabindex="-1">${title}</h1></header>`
- if(kind==='hair')return `${head('Como é o seu cabelo?')}<section class="card block"><h2>Os fios</h2><div class="chips">${hairTypes.slice(0,4).map((t,n)=>chip(t,'introHair',intro.hair===n,{f:'hair',n})).join('')}</div>
- <h2>Em que dias você lava?</h2><div class="week7">${weekdays.map((t,n)=>chip(t,'introHair',intro.washDays.includes(n),{f:'washDays',n})).join('')}</div>
- ${intro.washDays.length?`<div class="chips">${names.map((t,n)=>chip(t,'introHair',intro.washAt===n,{f:'washAt',n})).join('')}</div>`:'<p class="help">Sem dia fixo? Deixe em branco.</p>'}</section>${next()}`
- const [title,options]=introAsk[kind]
- return `${head(title)}<ul class="card list">${options.map(([t,s],n)=>`<li><button class="row plain" data-act="introPick" data-f="${kind}" data-n="${n}" aria-pressed="${intro[kind]===n}"><span class="text"><b>${t}</b>${s?`<small>${s}</small>`:''}</span>${ic(intro[kind]===n?'check':'right',20)}</button></li>`).join('')}</ul>`
 }
-acts.introNext=()=>{
- if(intro.at>=introSteps().length-1)return finishIntro()
- intro.at++
- // Cada pergunta entra no histórico, para o botão de voltar do celular retornar à anterior.
- history.pushState({page:'home',intro:intro.at,depth:(history.state?.depth||0)+1},'')
- draw(true);$('h1').focus({preventScroll:true})
-}
-acts.introBack=()=>history.back()
-acts.introCare=({n})=>{intro.care[n]=!intro.care[n];draw()}
-acts.introPick=({f,n})=>{intro[f]=n;acts.introNext()}
-acts.introHair=({f,n})=>{
- if(f==='washDays')intro.washDays=(intro.washDays.includes(n)?intro.washDays.filter(d=>d!==n):[...intro.washDays,n]).sort((a,b)=>a-b)
- else intro[f]=intro[f]===n&&f==='hair'?4:n
+// Depois de abrir ou fechar uma lista, a parte tocada continua à vista.
+const drawArea=n=>{draw();const row=$(`[data-focus="area${n}"]`);row.focus({preventScroll:true});row.parentElement.scrollIntoView({block:'nearest'})}
+acts.introOpen=({n})=>{intro.open=intro.open===n?-1:n;drawArea(n)}
+acts.introPick=({f,n})=>{const at=intro.open;intro[f]=n;intro.open=-1;drawArea(at)}
+acts.introDrop=({f})=>{const at=intro.open;intro[f]=null;intro.open=-1;drawArea(at)}
+acts.introWash=({f,n})=>{
+ if(f==='washAt')intro.washAt=n
+ else intro.washDays=(intro.washDays.includes(n)?intro.washDays.filter(d=>d!==n):[...intro.washDays,n]).sort((a,b)=>a-b)
  draw()
 }
 acts.introSkip=()=>{try{localStorage.setItem(skipKey,'1')}catch{};go('home')}
 // Quem já tem conta entra direto. Se ela não existir, o servidor devolve ao pedido de consentimento.
 acts.haveAccount=()=>{if(embedded)acts.signIn();else location.href='api/auth/google'}
 
-function finishIntro(){
- const {care,skin,bodySkin,hair,washDays,washAt}=intro
+acts.introDone=()=>{
+ const care=introCare(),{skin,bodySkin,hair,washDays,washAt}=intro
  retune({...blank(),area:care.reduce((sum,on,n)=>sum+(on?1<<n:0),-1),...(care[0]&&{skin}),...(care[1]&&{bodySkin}),...(care[2]&&{hair,washDays,washAt,hairStart:monday(today())})})
  intro=freshIntro();go('home')
  // O que foi montado e o que ela precisa saber para começar.
