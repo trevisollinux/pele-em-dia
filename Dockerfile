@@ -1,5 +1,5 @@
 FROM python:3.14-slim
-ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 ORT_DISABLE_TELEMETRY=1
 WORKDIR /app
 COPY server/requirements.txt server/
 RUN pip install --no-cache-dir -r server/requirements.txt

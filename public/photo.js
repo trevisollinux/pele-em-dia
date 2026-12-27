@@ -25,7 +25,7 @@ async function shrink(file){
  const img=new Image(),url=URL.createObjectURL(file)
  try{
   img.src=url;await img.decode()
-  const scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas')
+  const scale=Math.min(1,960/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas')
   c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale)
   c.getContext('2d').drawImage(img,0,0,c.width,c.height)
   return c

@@ -83,7 +83,7 @@ A pessoa fotografa um produto. O aparelho reduz a foto, tira os dados dela e a e
 
 No aparelho, `public/lens.js` compara o texto com o catálogo. Palavras raras, como o nome da linha, pesam mais que "hidratante", e uma marca lida na foto afasta as outras. A pessoa escolhe entre os mais parecidos. O produto entra com a foto oficial, e o app pergunta se ela prefere a dela.
 
-O servidor lê uma foto por vez, em alguns segundos, e usa perto de 500 MB de memória. Há um limite diário por pessoa e no total.
+O servidor lê uma foto por vez, em alguns segundos, e usa perto de 400 MB de memória. Há um limite diário por pessoa e no total.
 
 ## Catálogo
 

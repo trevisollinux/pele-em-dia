@@ -82,6 +82,9 @@ def test_le_um_rotulo_de_verdade():
     left, top, right, bottom = lines[0]["box"]
     assert 0 < left < right < 900 and 0 < top < bottom < 300
     assert photos.read(jpeg((400, 400))) == []
+    # A foto maior é reduzida para ler, e as posições continuam na escala dela.
+    big = photos.read(jpeg((1800, 1200), "Limpador Facial"))[0]["box"]
+    assert abs(big[0] - left) < 15 and abs(big[2] - right) < 15
 
 
 def test_arquivo_estranho_nao_derruba():
@@ -94,3 +97,8 @@ def test_fila_curta(monkeypatch):
     photos.queue.acquire()
     with pytest.raises(photos.Busy):
         photos.read(jpeg((50, 50)))
+
+
+def test_leitor_nao_manda_dados_de_uso():
+    # O onnxruntime confere esta variável ao ser carregado, depois de server.photos.
+    assert photos.os.environ["ORT_DISABLE_TELEMETRY"] == "1"
