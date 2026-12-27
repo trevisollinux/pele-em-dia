@@ -9,3 +9,8 @@ sendReminder=async(times,welcome)=>{
  setTimeout(()=>{showSample('Hora da rotina da '+['manhã','noite'][slot],n===1?'É só 1 cuidado.':`São ${n} cuidados.`,slot);toast('Exemplo. No app, ele chega na hora escolhida.')},10000)
 }
 dropReminder=async()=>{}
+// previa/?nova apaga os dados da prévia neste aparelho e abre o app como na primeira visita.
+if(/[?&]nova\b/.test(location.search)){
+ history.replaceState(null,'',location.pathname)
+ localStorage.removeItem(db);localStorage.removeItem(skipKey);state=seed();intro=freshIntro();go('home')
+}

@@ -21,6 +21,7 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | `art.js`, `arte/` | Ícones, embalagens e as pinturas de cada fruta |
 | `water.js` | Reflexos de água do fundo e frutas boiando |
 | `app.js` | Dados do diário e as telas Rotina, Produtos, Diário e Perfil |
+| `start.js` | Primeira visita: perguntas que montam a rotina e resumo do que foi montado |
 | `suggest.js` | Rotina sugerida a partir do perfil |
 | `skin.js`, `hair.js` | Tipo de pele, dicas, cabelo e cronograma capilar |
 | `care.js` | Ficha do produto, dias de uso, validade e cuidados do dia |
@@ -38,7 +39,7 @@ A fonte é Livvic, com a licença em `livvic.txt`.
 
 A referência é um spa botânico: água rasa sobre cimento queimado claro, frutas em aquarela boiando e placas brancas para ler e tocar. A rodela da fruta marca o cuidado feito. Em Perfil, a pessoa escolhe entre pepino, laranja e figo. A escolha fica no aparelho, em `peleemdia.fruta.v1`, e muda as pinturas de `arte/<fruta>/` e as cores de ação em `style.css`. De noite, a luz fica quente.
 
-A rotina é a primeira tela e já vem pronta. Pele, cabelo e corpo são opcionais e nunca aparecem como questionário obrigatório.
+Quem abre o app pela primeira vez cai direto em “Do que você quer cuidar?” e responde de duas a quatro perguntas, conforme a escolha. Marcar essa resposta já ensina o gesto da rotina, por isso não há tela de apresentação. Quem pula recebe a rotina básica pronta. As perguntas não voltam, salvo depois de apagar tudo ou sair da conta, e pele e cabelo podem ser ajustados em Perfil.
 
 ## Servidor
 
@@ -84,6 +85,6 @@ As marcas sem loja legível usam `data/curated.json`. As ilustrações são repr
 
 ## Hospedagem
 
-O app fica em <https://pele.lombada.app/>. A cada push na `main`, o GitHub Actions testa e publica a imagem ARM64 em `ghcr.io/trevisollinux/pele-em-dia:<commit>`, e a troca de versão no servidor é manual. A prévia em <https://trevisollinux.github.io/pele-em-dia/previa/> mostra a versão da `main`, sem login e com dados separados. `tools/preview.sh` a monta a partir de `public/`. O endereço antigo, <https://trevisollinux.github.io/pele-em-dia/>, só redireciona, com os arquivos de `moved/`.
+O app fica em <https://pele.lombada.app/>. A cada push na `main`, o GitHub Actions testa e publica a imagem ARM64 em `ghcr.io/trevisollinux/pele-em-dia:<commit>`, e a troca de versão no servidor é manual. A prévia em <https://trevisollinux.github.io/pele-em-dia/previa/> mostra a versão da `main`, sem login e com dados separados. Com `?nova` no fim do endereço, ela apaga os dados da prévia no aparelho e abre como na primeira visita. `tools/preview.sh` a monta a partir de `public/`. O endereço antigo, <https://trevisollinux.github.io/pele-em-dia/>, só redireciona, com os arquivos de `moved/`.
 
 Ao mudar de endereço, atualize as tags `og:url` e `og:image` em `public/index.html`.

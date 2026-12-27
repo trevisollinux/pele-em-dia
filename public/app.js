@@ -31,13 +31,13 @@ const pages={home,products,diary,me,skin:skinPage,hair:hairPage}
 const tabs=[['home','routine','Rotina'],['products','products','Produtos'],['diary','diary','Diário'],['me','me','Perfil']]
 function draw(top){
  const focus=document.activeElement?.dataset?.focus,tab=['skin','hair'].includes(page)?'me':page
- const night=page==='home'?shown===1:turnNow()===1
- document.body.className=(night?'night ':'')+(document.body.classList.contains('still')?'still ':'')+page
+ const night=page==='home'?shown===1:turnNow()===1,first=page==='home'&&isNew()
+ document.body.className=(night?'night ':'')+(document.body.classList.contains('still')?'still ':'')+page+(first?' start':'')
  document.body.dataset.fruit=fruit
  $('meta[name=theme-color]').content=night?'#e0ccab':'#ebe6db'
- main.innerHTML=(pages[page]||home)()
+ main.innerHTML=first?startPage():(pages[page]||home)()
  $('nav').innerHTML=tabs.map(([k,icon,t])=>`<button data-act="go" data-f="${k}" data-focus="nav${k}" ${tab===k?'aria-current="page"':''}>${ic(icon)}${t}</button>`).join('')
- globalThis.setFloats?.(page==='home'?3+count(shown):2)
+ globalThis.setFloats?.(first?3+Math.min(1,intro.at):page==='home'?3+count(shown):2)
  fresh=''
  if(top)scrollTo(0,0)
  if(focus&&!modal.open)$(`[data-focus="${focus}"]`)?.focus({preventScroll:true})
@@ -51,7 +51,7 @@ function go(next){
  }else history.go(-depth)
  page=next;draw(true)
 }
-addEventListener('popstate',e=>{const next=e.state?.page||'home';if(next!==page){page=next;draw(true)}})
+addEventListener('popstate',e=>{const next=e.state?.page||'home';intro.at=e.state?.intro||0;if(next!==page||isNew()){page=next;draw(true)}})
 
 function home(){
  const list=planOn(shown,day),left=list.length-count(shown),hair=list.some(id=>placeOf(id)==='Cabelo'),now=day===today()
@@ -156,7 +156,7 @@ Object.assign(acts,{
  allLogs:()=>{allLogs=true;draw()},
  feel:({f,n})=>{const list=f==='feelHair'?hairFeelings:feelings,v=list[n]??state.diary[day]?.[f];setLog({[f]:state.diary[day]?.[f]===v?'':v});draw()},
  reset:()=>ask('Apagar tudo?','Produtos, marcações e anotações '+(account.user?'serão apagados da sua conta e de todos os seus aparelhos.':'deste navegador serão apagados.')+' Não dá para desfazer.','Apagar tudo','confirmReset'),
- confirmReset:()=>{turnOff();state=seed();day=today();shown=turnNow();save('Pronto, começou de novo.');go('home')},
+ confirmReset:()=>{turnOff();localStorage.removeItem(skipKey);state=seed();day=today();shown=turnNow();save('Pronto, começou de novo.');go('home')},
  about:()=>pop('Sobre o Pele em Dia',`<p>Um diário para organizar seus produtos e acompanhar os cuidados com rosto, corpo e cabelo.</p><p>As sugestões são gerais. Elas não fazem diagnóstico nem avaliam fórmulas, e um produto no catálogo não é recomendação de uso. Para tratamentos, siga o seu dermatologista.</p>
  <p>${account.user?'Seu diário fica neste navegador e na sua conta.':'Seu diário fica só neste navegador.'}${account.api?' <a href="privacidade">Política de privacidade</a>.':''}</p>${account.amazon?`<p class="help">${amazonNote}</p>`:''}`)
 })

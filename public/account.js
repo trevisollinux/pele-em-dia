@@ -48,7 +48,10 @@ async function call(path,options={}){
 }
 const storeLink=()=>localStorage.setItem(linkKey,JSON.stringify(link))
 function adopt(remote){
- const merged=merge(link.base||startOf(state),clone(state),remote.data,!!link.base)
+ // Quem respondeu às perguntas antes de entrar só tem sugestões aqui. Se a conta já tem perfil, vale a rotina dela.
+ const guess=!link.base&&remote.data.profile&&state.products.every(isSuggestion)
+ const base=link.base||{...startOf(state),...(guess&&{profile:state.profile,products:state.products,plan:state.plan})}
+ const merged=merge(base,clone(state),remote.data,!!link.base)
  const changed=!same(merged,state)
  state=merged;state.profile=upgradeProfile(state.profile);link.version=remote.version
  // Cópia separada: editar um produto não pode mudar também a base da comparação.
@@ -113,7 +116,7 @@ acts.exportData=()=>{
 }
 function forget(){
  clearTimeout(syncTimer);turnOff();again=false;account.user=null;link=null;state=seed();day=today()
- localStorage.removeItem(linkKey);localStorage.removeItem(db);go('home')
+ localStorage.removeItem(linkKey);localStorage.removeItem(db);localStorage.removeItem(skipKey);go('home')
 }
 acts.logout=async()=>{
  modal.close();clearTimeout(syncTimer)
@@ -156,6 +159,7 @@ draw()
  const result=new URLSearchParams(location.search).get('conta')
  if(result)history.replaceState(null,'',location.pathname)
  connect().then(()=>{
+ if(arriving){arriving=false;if(isNew())draw(true)}
  if(result==='ok'&&account.user)toast('Pronto! Seu diário está salvo na sua conta.')
  if(result==='erro')toast('Não foi possível entrar com o Google. Tente de novo.')
  // A conta antiga não existe mais: o que está no aparelho entra na conta nova, após novo consentimento.
