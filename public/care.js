@@ -53,7 +53,7 @@ function drawItem(){
  <p>${steps[n][5]}${p.brand?' Confira também o rótulo do seu produto.':''}</p>
  ${wash?`<p class="help">${p.turn?'Aparece nos dias de '+treatments[p.turn].name.toLowerCase()+' do cronograma.':'Aparece quando você lava o cabelo.'}</p>`:`<div class="chips">${names.map((t,i)=>chip(t,'itemTurn',inPlan[i],{n:i},i?'moon':'sun')).join('')}</div>${inPlan.some(Boolean)?'':'<p class="help">Sem horário, ele fica guardado em Produtos.</p>'}`}
  ${isSuggestion(p)?`${shootButtons(current)}<button class="quiet" data-act="swap" data-id="${current}">Procurar pelo nome</button><button class="quiet" data-act="itemDelete">Tirar da rotina</button>`
- :`${chipRow(p)}${buyLink(p)}<details ${more?'open':''}><summary>Dias e validade</summary>${dayFields(p,wash)}${lifeFields(p)}${photoOk(p)?'<button class="quiet" data-act="photoOff">Voltar para a ilustração</button>':''}</details>
+ :`${chipRow(p)}${buyLink(p)}<details ${more?'open':''}><summary>Dias e validade</summary>${dayFields(p,wash)}${lifeFields(p)}${photoOk(p)?`<button class="quiet" data-act="photoOff">Voltar para a ${packOf(p)?'foto oficial':'ilustração'}</button>`:''}</details>
  <button class="main soft" data-act="swap" data-id="${current}">Trocar produto</button><button class="quiet" data-act="itemDelete">Excluir produto</button>`}`)
  modal.scrollTop=at;if(on)$(`dialog [data-focus="${on}"]`)?.focus({preventScroll:true})
 }

@@ -11,7 +11,6 @@ from html import escape
 from pathlib import Path
 from urllib.parse import urlencode
 
-import anthropic
 import httpx
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -50,6 +49,8 @@ async def lifespan(_app):
     with pool.connection() as conn:
         conn.execute((ROOT / "server" / "schema.sql").read_text())
     stop = threading.Event()
+    # Deixa o leitor de rótulos pronto antes da primeira foto.
+    threading.Thread(target=photos.load, daemon=True).start()
     if reminders.KEY:
         threading.Thread(target=reminders.watch, args=(pool, stop), daemon=True).start()
     yield
@@ -140,7 +141,7 @@ def back(result: str) -> RedirectResponse:
 
 @app.get("/api/me")
 def me(user: dict | None = Depends(current_user)):
-    return {"user": user, "login": bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET), "amazon": AMAZON_TAG, "push": reminders.PUBLIC_KEY, "photo": photos.ON}
+    return {"user": user, "login": bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET), "amazon": AMAZON_TAG, "push": reminders.PUBLIC_KEY, "photo": True}
 
 
 @app.get("/api/auth/google")
@@ -283,9 +284,7 @@ def delete_reminder(body: bytes = Depends(limited_body)):
 # ─── foto ───
 @app.post("/api/photo")
 def read_photo(request: Request, user: dict | None = Depends(current_user), body: bytes = Depends(limited_body)):
-    """Devolve os produtos que aparecem na foto. Funciona com ou sem conta."""
-    if not photos.ON:
-        raise HTTPException(404, "leitura de fotos desligada")
+    """Devolve o texto do rótulo. O app procura o produto no catálogo. Funciona com ou sem conta."""
     if not body.startswith(b"\xff\xd8\xff"):
         raise HTTPException(422, "foto inválida")
     # O Caddy escreve o endereço de quem acessa no fim deste cabeçalho.
@@ -294,12 +293,11 @@ def read_photo(request: Request, user: dict | None = Depends(current_user), body
         raise HTTPException(429, "limite de fotos do dia")
     try:
         found = photos.read(body)
-    except anthropic.APIError as exc:
-        log.warning("leitura da foto falhou: %s", type(exc).__name__)
-        found = None
+    except photos.Busy:
+        raise HTTPException(503, "muitas fotos ao mesmo tempo")
     if found is None:
-        raise HTTPException(502, "não deu para ler a foto")
-    return {"products": found}
+        raise HTTPException(422, "foto inválida")
+    return {"lines": found}
 
 
 # ─── operação e páginas ───

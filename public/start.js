@@ -53,5 +53,5 @@ acts.introDone=()=>{
  pop('Sua rotina está pronta',`<p>${known?`Feita para pele ${skins[skin].toLowerCase()}, ${fits[skin]}.`:care[0]?'Ela começa pelo básico: lavar, hidratar e proteger do sol.':`Feita para ${joinList([care[1]&&'o corpo',care[2]&&'o cabelo'].filter(Boolean))}.`}</p>
  <p><b>Não precisa comprar nada.</b> Use o que você já tem e, em Produtos, troque os exemplos pelos seus.</p>${care[2]?`<p>${washDays.length?'O cabelo aparece nos dias de lavar. O cronograma capilar fica em Perfil.':'Vai lavar o cabelo? Toque em “Lavar o cabelo” na rotina.'}</p>`:''}
  ${known?'<p class="help">O tipo de pele é uma estimativa, sem valor diagnóstico.</p>':''}
- <button class="main" data-act="close">Começar</button><button class="quiet" data-act="photo">Fotografar meus produtos</button>${care[0]&&!known?'<button class="quiet" data-act="skinTest" data-f="skin">Descobrir meu tipo de pele</button>':''}`)
+ <button class="main" data-act="close">Começar</button><button class="quiet" data-act="photo">Achar meus produtos pela foto</button>${care[0]&&!known?'<button class="quiet" data-act="skinTest" data-f="skin">Descobrir meu tipo de pele</button>':''}`)
 }

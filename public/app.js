@@ -75,7 +75,7 @@ function products(){
  const group=(title,list)=>list.length?`${title?`<h2>${title}</h2>`:''}<ul class="card list">${list.map(line).join('')}</ul>`:''
  const byArea=places.map(a=>[a,all.filter(p=>p.area===a&&!renew.includes(p))]).filter(([,l])=>l.length)
  return `<header><h1>Produtos</h1></header>${group('Hora de repor',renew)}${byArea.map(([a,l])=>group(byArea.length>1||renew.length?a:'',l)).join('')}
- <button class="main" data-act="photo">${ic('camera',22)}Fotografar meus produtos</button><button class="main soft" data-act="adding">${ic('plus',22)}Procurar pelo nome</button><button class="quiet" data-act="go" data-f="skin">Ajustar ao meu tipo de pele</button>`
+ <button class="main" data-act="photo">${ic('camera',22)}Achar pela foto</button><button class="main soft" data-act="adding">${ic('plus',22)}Procurar pelo nome</button><button class="quiet" data-act="go" data-f="skin">Ajustar ao meu tipo de pele</button>`
 }
 
 // Diário

@@ -27,7 +27,8 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | `care.js` | Ficha do produto, dias de uso, validade e cuidados do dia |
 | `catalog.js` | Catálogo gerado por `tools/catalog.py` |
 | `picker.js` | Busca e escolha de produtos |
-| `photo.js` | Foto do produto: câmera, miniatura e escolha do que foi reconhecido |
+| `lens.js` | Compara o texto do rótulo com o catálogo |
+| `photo.js` | Busca por foto: câmera, produtos parecidos e escolha entre a foto oficial e a da pessoa |
 | `arte/produtos/` | Lugar das fotos oficiais das marcas. No repositório, só uma lista vazia |
 | `goals.js` | Dias seguidos, metas e compartilhamento |
 | `remind.js` | Lembretes por notificação, instruções do iPhone e agenda como alternativa |
@@ -60,7 +61,6 @@ DATABASE_URL=postgresql://... python -m tests.dev_server
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Login. O retorno autorizado é `PUBLIC_URL/api/auth/callback` |
 | `CONTACT_EMAIL` | Contato na política de privacidade |
 | `AMAZON_TAG` | Código de afiliado. Sem ele, o link da Amazon não aparece |
-| `ANTHROPIC_API_KEY`, `PHOTO_MODEL`, `PHOTO_DAILY` | Leitura de fotos: chave, modelo e limite diário. Sem os dois primeiros, a pessoa escolhe o produto pelo nome |
 | `VAPID_PRIVATE_KEY` | Chave dos lembretes. Sem ela, o app oferece só a agenda do celular |
 
 O diário fica sempre no aparelho, na chave `peleemdia.diario.v1`, e é copiado para a conta. Cada gravação informa a versão em que se baseou. Se outro aparelho gravou antes, o app junta as duas e tenta de novo, sem descartar anotações.
@@ -77,23 +77,27 @@ python3 -c "import secrets,base64;print(base64.urlsafe_b64encode(secrets.token_b
 
 No iPhone, o aviso exige o app na tela de início. Na prévia do GitHub não há servidor, e `tools/previa.js` mostra um aviso de exemplo.
 
-## Leitura de fotos
+## Busca por foto
 
-Em Produtos, a pessoa fotografa um produto ou a bancada inteira. O aparelho reduz a foto e a envia a `POST /api/photo`, e `server/photos.py` pede à API da Anthropic a marca, o nome, o tipo e a posição de cada embalagem. O app procura o registro do catálogo, recorta uma miniatura de cada produto e pergunta o que entra na rotina. O servidor não grava nem registra a foto.
+A pessoa fotografa um produto. O aparelho reduz a foto, tira os dados dela e a envia a `POST /api/photo`. `server/photos.py` lê o texto do rótulo com o [RapidOCR](https://github.com/RapidAI/RapidOCR), que roda no próprio servidor, e devolve cada linha com a posição. A foto não é gravada, registrada nem enviada a outro serviço.
 
-A leitura só funciona com `ANTHROPIC_API_KEY` e `PHOTO_MODEL` definidos. Sem eles, a pessoa escolhe o produto pelo nome e a foto vira a imagem dele. Há um limite diário de 30 fotos por pessoa e de `PHOTO_DAILY` no total (500, se não for definido).
+No aparelho, `public/lens.js` compara o texto com o catálogo. Palavras raras, como o nome da linha, pesam mais que "hidratante", e uma marca lida na foto afasta as outras. A pessoa escolhe entre os mais parecidos. O produto entra com a foto oficial, e o app pergunta se ela prefere a dela.
+
+O servidor lê uma foto por vez, em alguns segundos, e usa perto de 500 MB de memória. Há um limite diário por pessoa e no total.
 
 ## Catálogo
 
 ```sh
-python3 tools/catalog.py fetch   # lê as lojas oficiais e grava data/stores.json, fora do Git
+python3 tools/catalog.py fetch   # lê as lojas de SOURCES e grava data/stores.json, fora do Git
 python3 tools/catalog.py build   # gera public/catalog.js
 python3 tools/catalog.py photos  # baixa as fotos das marcas de data/photos.json para data/fotos
 ```
 
 A foto de um produto pertence à marca. Só entram as das marcas listadas em `data/photos.json`, no formato `{"Marca": "situação da autorização"}`. As fotos ficam fora do Git: `data/fotos` é copiada para o servidor, que a monta em `public/arte/produtos`. `data/photos_skip.json` tira fotos avulsas, como as que mostram um rosto. Para tirar uma marca, apague-a do arquivo, rode `photos` e copie de novo. Os demais produtos aparecem com a ilustração, a menos que a pessoa os fotografe.
 
-As marcas sem loja legível usam `data/curated.json`. As ilustrações são representativas. O questionário apresenta uma estimativa sem valor diagnóstico, e as sugestões não avaliam fórmulas ou interações entre produtos.
+As marcas vêm da loja oficial ou, quando ela não permite leitura automática, de uma farmácia ou loja de salão com catálogo aberto. Farmácias repetem o mesmo produto com nomes diferentes: `same_product` junta os repetidos pela linha e pelo formato. O comando `photos` precisa do Pillow para reduzir as fotos grandes. O catálogo é de marcas selecionadas e deixa de fora as populares, como as de supermercado.
+
+As marcas sem loja legível usam `data/curated.json`. Quando os itens de lá têm `url`, o nome vem do arquivo e a foto, da página da loja, como na Principia, que chama seus produtos por códigos. As ilustrações são representativas. O questionário apresenta uma estimativa sem valor diagnóstico, e as sugestões não avaliam fórmulas ou interações entre produtos.
 
 ## Hospedagem
 

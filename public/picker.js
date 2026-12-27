@@ -7,10 +7,10 @@ const catalog=brands.flatMap(group=>Object.entries(group).flatMap(([brand,rows])
 })))
 const displayName=p=>[p.brand,p.name].filter(Boolean).join(' · ')
 let swapping='',query='',found=[],limit=12,carried=''
-// `id` é o produto a trocar. Sem ele, a busca acrescenta um produto novo. `photo` acompanha o produto escolhido.
-function openPicker(id='',photo='',note=''){
- swapping=id;query='';limit=12;carried=photo
- pop(photo?'Qual é este?':id?'Qual você usa?':'Adicionar produto',`${photo?`<div class="shot small"><img src="${photo}" alt="A sua foto">${note?`<p>${note}</p>`:''}</div>`:''}<input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="Marca ou nome do produto" placeholder="Marca ou nome"><ul id="found" class="list" aria-live="polite"></ul>${photo?'':`<div id="shoot">${shootButtons(id)}</div>`}`)
+// `id` é o produto a trocar. Sem ele, a busca acrescenta um produto novo. `photo` acompanha o produto escolhido, e `start` já vem escrito na busca.
+function openPicker(id='',photo='',note='',start=''){
+ swapping=id;query=start;limit=12;carried=photo
+ pop(photo?'Qual é este?':id?'Qual você usa?':'Adicionar produto',`${photo?`<div class="shot small"><img src="${photo}" alt="A sua foto">${note?`<p>${note}</p>`:''}</div>`:''}<input id="q" type="search" value="${esc(query)}" autocomplete="off" enterkeyhint="search" aria-label="Marca ou nome do produto" placeholder="Marca ou nome"><ul id="found" class="list" aria-live="polite"></ul>${photo?'':`<div id="shoot">${shootButtons(id)}</div>`}`)
  $('#q').focus();showFound()
 }
 const shootButtons=(id='')=>`<button class="main" data-act="photo" data-id="${id}">${ic('camera',22)}Fotografar</button><button class="quiet" data-act="photo" data-f="album" data-id="${id}">Escolher uma foto</button>`
@@ -42,16 +42,16 @@ acts.useText=()=>{
 const drawingOf=[0,1,2,3,12,8,3,6,6,5,5,9,6,10,8,7,1]
 acts.useKind=({n})=>useProduct({brand:'',name:query,step:n,img:drawingOf[n]})
 function useProduct(pick){
- const {brand,name,step,img,photo=carried}=pick,old=find(swapping)
+ const {brand,name,step,img,photo=carried}=pick,old=find(swapping),ask=!!photo&&!!packOf(pick)
  if(old){
-  const item=itemOf({brand,name,step,img,photo})
+  const item=itemOf({brand,name,step,img,photo:ask?'':photo})
   // Na mesma etapa, ele entra no lugar do anterior, com os mesmos horários e dias. A validade recomeça.
   if(old.step!==item.step)delete old.turn
   delete old.photo;Object.assign(old,item);['opened','pao','low'].forEach(k=>delete old[k]);sortPlan()
-  modal.close();save('Produto trocado.');draw();return
+  modal.close();save('Produto trocado.');draw();if(ask)askPhoto(old.id,photo);return
  }
- const id=putProduct({brand,name,step,img,photo})
- save('Entrou na sua rotina.');draw();openItem(id)
+ const id=putProduct({brand,name,step,img,photo:ask?'':photo})
+ save('Entrou na sua rotina.');draw();if(ask)askPhoto(id,photo);else openItem(id)
 }
 const itemOf=({brand,name,step,img,photo})=>({step:stepTypes[step],name,img,area:areaOf(step),brand,...(photo&&{photo})})
 // Põe um produto novo na rotina e devolve o id dele.

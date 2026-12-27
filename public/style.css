@@ -91,7 +91,6 @@ header+.card{margin-top:20px}.card+.card,.chips+.card,.pad+.card{margin-top:14px
 .mark .slice{width:46px}
 [aria-checked=true] .text b{color:var(--soft);font-weight:500}
 [aria-checked=true] .bottle{opacity:.6}
-.seen [aria-checked=true] .text b{color:var(--ink);font-weight:600}.seen [aria-checked=true] .bottle{opacity:1}
 .fresh .slice{animation:land .45s cubic-bezier(.2,.8,.3,1.2)}
 @keyframes land{from{transform:scale(1.7) rotate(-50deg);opacity:0}}
 .slice{display:block;aspect-ratio:1;border-radius:50%}
@@ -187,6 +186,10 @@ dialog p{margin-top:10px}
 .shot{margin-top:14px}
 .shot img{border-radius:18px;max-height:46dvh;max-width:100%;margin:auto}
 .small{display:flex;gap:14px;align-items:center;margin-bottom:14px}.small img{width:66px;margin:0;border-radius:12px;flex:none}.small p{margin:0}
+.which{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 6px}
+.which button{display:grid;justify-items:center;gap:10px;padding:16px 8px 14px;border-radius:22px;background:var(--field);font-weight:600;border:2.5px solid transparent}
+.which [aria-pressed=true]{border-color:var(--on);background:none}
+.which .bottle{width:108px;height:144px}.which .bottle img{border-radius:14px}
 .reading img{animation:reading 1.4s ease-in-out infinite alternate}
 @keyframes reading{to{opacity:.55}}
 details{margin-top:14px;border-block:1px solid var(--line)}

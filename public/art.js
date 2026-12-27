@@ -16,9 +16,10 @@ const ic=(name,size=24)=>`<svg aria-hidden="true" viewBox="0 0 24 24" width="${s
 const shapes=['pump','gota','pote','tubo','tubo','pote','frasco','gota','pump','frasco','pote','frasco','frasco']
 const painted=['pump0','gota0','pote0','tubo0','frasco0','pump1','tubo1','frasco1','gota2','pote2','tubo2','frasco2']
 const spare={gota1:'frasco1',pote1:'pump1',pump2:'frasco2'}
+const packOf=p=>pictures[p.brand]?.[p.name]
 function bottle(p){
  if(photoOk(p))return `<span class="bottle photo"><img src="${p.photo}" alt=""></span>`
- const pack=pictures[p.brand]?.[p.name]
+ const pack=packOf(p)
  if(pack)return `<span class="bottle pack"><img src="arte/produtos/${pack}" alt="" loading="lazy"></span>`
  const area=places.indexOf(p.area),name=(shapes[p.img]||(area===2?'frasco':'pump'))+Math.max(0,area)
  return `<span class="bottle"><img src="arte/${painted.includes(name)?name:spare[name]}.webp" alt="" loading="lazy"></span>`

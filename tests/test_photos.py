@@ -1,18 +1,19 @@
-import anthropic
+import io
+
 import pytest
+from PIL import Image, ImageDraw, ImageFont
 
 from server import app as server, photos
 from tests.test_api import login, visitor
 
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 50
-FOUND = [{"brand": "Sallve", "name": "Limpador Facial", "step": 0, "box": [1, 2, 3, 4]}]
+FOUND = [{"text": "Limpador Facial", "box": [1, 2, 3, 4]}]
 
 
 @pytest.fixture
 def reader(monkeypatch):
-    """Liga a leitura com uma resposta pronta, sem sair desta máquina."""
+    """Troca a leitura por uma resposta pronta."""
     seen = []
-    monkeypatch.setattr(photos, "ON", True)
     monkeypatch.setattr(photos, "read", lambda photo: seen.append(photo) or FOUND)
     photos.used.clear()
     yield seen
@@ -23,18 +24,12 @@ def send(client, body=JPEG, **headers):
     return client.post("/api/photo", content=body, headers=headers)
 
 
-def test_desligada_sem_chave():
-    client = visitor()
-    assert client.get("/api/me").json()["photo"] is False
-    assert send(client).status_code == 404
-
-
 def test_le_com_e_sem_conta(reader, monkeypatch):
     client = visitor()
     assert client.get("/api/me").json()["photo"] is True
-    assert send(client).json() == {"products": FOUND}
+    assert send(client).json() == {"lines": FOUND}
     login(client, "fotografa", monkey=monkeypatch)
-    assert send(client).json() == {"products": FOUND}
+    assert send(client).json() == {"lines": FOUND}
     assert reader == [JPEG, JPEG]
 
 
@@ -64,33 +59,38 @@ def test_teto_do_dia_e_recomeco(reader, monkeypatch):
     assert send(client, **{"x-forwarded-for": "2.2.2.2"}).status_code == 200
 
 
-def test_falha_da_leitura_nao_derruba(reader, monkeypatch):
-    def fail(_photo):
-        raise anthropic.APIConnectionError(request=None)
-    monkeypatch.setattr(photos, "read", fail)
-    assert send(visitor()).status_code == 502
+def test_foto_que_nao_abre_e_fila_cheia(reader, monkeypatch):
     monkeypatch.setattr(photos, "read", lambda _photo: None)
-    assert send(visitor()).status_code == 502
+    assert send(visitor()).status_code == 422
+    def full(_photo):
+        raise photos.Busy
+    monkeypatch.setattr(photos, "read", full)
+    assert send(visitor()).status_code == 503
 
 
-class Reply:
-    def __init__(self, stop, *items):
-        self.stop_reason, self.parsed_output = stop, photos.Shelf(products=items)
+def jpeg(size, text=""):
+    image, out = Image.new("RGB", size, "white"), io.BytesIO()
+    if text:
+        ImageDraw.Draw(image).text((60, 80), text, "black", ImageFont.load_default(64))
+    image.save(out, "JPEG")
+    return out.getvalue()
 
 
-def item(name, kind="shampoo"):
-    return photos.Item(brand=" Skala ", name=name, kind=kind, left=1, top=2, right=3, bottom=4)
+def test_le_um_rotulo_de_verdade():
+    lines = photos.read(jpeg((900, 600), "Limpador Facial\nPS-01 FPS 60"))
+    assert [line["text"] for line in lines] == ["Limpador Facial", "PS-01 FPS 60"]
+    left, top, right, bottom = lines[0]["box"]
+    assert 0 < left < right < 900 and 0 < top < bottom < 300
+    assert photos.read(jpeg((400, 400))) == []
 
 
-def test_resposta_do_modelo(monkeypatch):
-    replies, asked = [Reply("end_turn", item(" Babosa "), item("  ")), Reply("max_tokens", item("x"))], []
-
-    class Messages:
-        def parse(self, **request):
-            asked.append(request)
-            return replies.pop(0)
-
-    monkeypatch.setattr(photos, "client", type("Fake", (), {"messages": Messages()})())
-    assert photos.read(JPEG) == [{"brand": "Skala", "name": "Babosa", "step": 11, "box": [1, 2, 3, 4]}]
+def test_arquivo_estranho_nao_derruba():
     assert photos.read(JPEG) is None
-    assert asked[0]["messages"][0]["content"][0]["source"]["media_type"] == "image/jpeg"
+    assert photos.read(jpeg((3000, 10))) is None
+
+
+def test_fila_curta(monkeypatch):
+    monkeypatch.setattr(photos, "queue", photos.threading.BoundedSemaphore(1))
+    photos.queue.acquire()
+    with pytest.raises(photos.Busy):
+        photos.read(jpeg((50, 50)))

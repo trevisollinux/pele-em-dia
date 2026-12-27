@@ -6,4 +6,8 @@ httpx==0.29.0
 itsdangerous==2.2.0
 cryptography==51.0.1
 http-ece==1.2.3
-anthropic==2.25.0
+rapidocr==3.10.1
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+numpy==2.5.5
