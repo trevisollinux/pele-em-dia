@@ -3,7 +3,7 @@ const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().r
 const synonyms=['cleanser lavar','serum ampoule','hidratante creme','protetor solar filtro sunscreen fps','sabonete corporal banho','hidratante creme corporal','protetor solar filtro corporal','cuidado','toner tonico','olhos eye','mascara mask','lavar cabelo xampu','cabelo creme rinse','cabelo tratamento hidratacao nutricao reconstrucao','cabelo leave in creme pentear','cabelo oil','cabelo ampola serum tonico']
 const catalog=brands.flatMap(group=>Object.entries(group).flatMap(([brand,rows])=>rows.map(row=>{
  const step=parseInt(row[0],36),img=parseInt(row[1],36),name=row.slice(2),area=areaOf(step)
- return {brand,area,step,img,name,terms:clean(brand+name+area+synonyms[step])}
+ return {brand,area,step,img,name,terms:[brand,name,area,synonyms[step]].map(clean).join(' ')}
 })))
 const displayName=p=>[p.brand,p.name].filter(Boolean).join(' · ')
 let swapping='',query='',found=[],limit=12,carried=''
