@@ -13,7 +13,7 @@ function openPicker(id='',photo='',note='',start=''){
  pop(photo?'Qual é este?':id?'Qual você usa?':'Adicionar produto',`${photo?`<div class="shot small"><img src="${photo}" alt="A sua foto">${note?`<p>${note}</p>`:''}</div>`:''}<input id="q" type="search" value="${esc(query)}" autocomplete="off" enterkeyhint="search" aria-label="Marca ou nome do produto" placeholder="Marca ou nome"><ul id="found" class="list" aria-live="polite"></ul>${photo?'':`<div id="shoot">${shootButtons(id)}</div>`}`)
  $('#q').focus();showFound()
 }
-const shootButtons=(id='')=>`<button class="main" data-act="photo" data-id="${id}">${ic('camera',22)}Fotografar</button><button class="quiet" data-act="photo" data-f="album" data-id="${id}">Escolher uma foto</button>`
+const shootButtons=(id='',more='')=>`<button class="main" data-act="photo" data-id="${id}">${ic('camera',22)}Fotografar</button>${more}<button class="quiet" data-act="photo" data-f="album" data-id="${id}">Escolher uma foto</button>`
 function showFound(){
  const terms=query.trim().split(/\s+/).map(clean).filter(Boolean),old=find(swapping),text=query.trim()
  found=terms.length?catalog.filter(p=>(!old||p.area===old.area)&&terms.every(t=>p.terms.includes(t))):[]

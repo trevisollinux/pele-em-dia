@@ -81,6 +81,8 @@ No iPhone, o aviso exige o app na tela de início. Na prévia do GitHub não há
 
 Na rotina, tocar no produto abre a ficha dele, e tocar no círculo marca como feito. A aba Produtos mostra também o que não aparece no dia: produtos de outros dias, fora da rotina e na hora de repor.
 
+Enquanto a etapa não tem o produto da pessoa (`isExample`, em `public/suggest.js`), a linha da Rotina diz **Adicionar o meu**, e a ficha começa por Fotografar e Procurar pelo nome. A janela que fecha a primeira visita mostra uma dessas linhas, que já pode ser tocada.
+
 Em **Incluir etapa**, no fim de cada período, a pessoa acrescenta um tipo de cuidado, um cuidado com nome livre ou um produto. Nada sai da rotina por causa disso. A etapa sem produto fica com `own` em `state.products`, e mudar o tipo de pele não a tira nem a troca. Fora dali, um produto da mesma etapa de um exemplo do app pergunta se entra no lugar dele ou junto. Um produto de cabelo aparece quando ela lava ou, com `free`, nos próprios dias.
 
 A partir de `47em` de largura (computador, tablet e celular deitado), a manhã e a noite aparecem lado a lado, e o menu vai para a lateral. A medida está em `style.css` e em `wide`, no `app.js`. As medidas são em `em` para valerem também com letra grande. Nenhuma palavra ou foto deve ser cortada de 280 a 1920 pixels.

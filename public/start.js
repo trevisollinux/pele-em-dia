@@ -49,9 +49,12 @@ acts.introDone=()=>{
  retune({...blank(),area:care.reduce((sum,on,n)=>sum+(on?1<<n:0),-1),...(care[0]&&{skin}),...(care[1]&&{bodySkin}),...(care[2]&&{hair,washDays,washAt,hairStart:monday(today())})})
  intro=freshIntro();go('home')
  // O que foi montado e o que ela precisa saber para começar.
+ const now=planOn(shown,day),first=find(now.find(id=>placeOf(id)==='Rosto')||now[0]||state.plan.flat()[0])
  const fits=['com produtos suaves','com limpeza suave e creme nutritivo','com texturas leves','com texturas leves','sem fragrância'],known=care[0]&&skin<5
  pop('Sua rotina está pronta',`<p>${known?`Feita para pele ${skins[skin].toLowerCase()}, ${fits[skin]}.`:care[0]?'Ela começa pelo básico: lavar, hidratar e proteger do sol.':`Feita para ${joinList([care[1]&&'o corpo',care[2]&&'o cabelo'].filter(Boolean))}.`}</p>
- <p><b>Não precisa comprar nada.</b> Use o que você já tem. Na rotina, toque em um exemplo para trocar pelo seu.</p>${care[2]?`<p>${washDays.length?'O cabelo aparece nos dias de lavar. O cronograma capilar fica em Perfil.':'Vai lavar o cabelo? Toque em “Lavar o cabelo” na rotina.'}</p>`:''}
+ <p>Não precisa comprar nada: os produtos da lista são só exemplos. <b>Toque em um para pôr o que você já usa.</b></p>
+ ${first?`<button class="row try" data-act="item" data-id="${first.id}">${bottle(first)}${careText(first)}</button>`:''}
+ <p>Usa mais alguma coisa? Toque em “Incluir etapa”, no fim da lista.</p>${care[2]?`<p>${washDays.length?'O cabelo aparece nos dias de lavar. O cronograma capilar fica em Perfil.':'Vai lavar o cabelo? Toque em “Lavar o cabelo” na rotina.'}</p>`:''}
  ${known?'<p class="help">O tipo de pele é uma estimativa, sem valor diagnóstico.</p>':''}
  <button class="main" data-act="close">Começar</button><button class="quiet" data-act="photo">Achar meus produtos pela foto</button>${care[0]&&!known?'<button class="quiet" data-act="skinTest" data-f="skin">Descobrir meu tipo de pele</button>':''}`)
 }
