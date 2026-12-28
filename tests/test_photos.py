@@ -98,6 +98,7 @@ def test_foto_deitada(degrees):
     Image.open(io.BytesIO(jpeg((900, 600), text))).rotate(degrees, expand=True).save(out, "JPEG")
     found = photos.read(out.getvalue())
     assert found["turn"] == degrees
+    assert {line["side"] for line in found["lines"]} == {degrees}
     assert [line["text"] for line in found["lines"]] == [line["text"] for line in up]
     assert all(abs(a - b) < 20 for x, y in zip(up, found["lines"]) for a, b in zip(x["box"], y["box"]))
 

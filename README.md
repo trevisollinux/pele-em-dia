@@ -91,6 +91,8 @@ No aparelho, `public/lens.js` compara o texto com o catálogo. Palavras raras, c
 
 Quem fotografa um pote de cima confunde o sensor do celular, e a foto chega deitada. O leitor sabe para que lado estão as letras: a resposta traz em `turn` quantos graus girar, e o app põe a foto em pé. Creamy e Ollie escrevem o próprio nome na vertical, por isso o giro só acontece quando a maior parte das letras concorda. Para o resto, há o botão Girar.
 
+Quando nenhuma marca aparece na leitura, o app manda a foto outra vez, virada de lado, porque o leitor erra nomes grandes na vertical. Essa segunda leitura também conta na cota do dia. Na Ollie, o nome vertical diz para que lado a foto está (`tallNames`, em `photo.js`).
+
 O servidor lê uma foto por vez, em alguns segundos, e usa perto de 400 MB de memória. Há um limite diário por pessoa e no total.
 
 ## Catálogo

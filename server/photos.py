@@ -47,9 +47,10 @@ def load():
             """O leitor já descobre para que lado cada linha está virada, mas joga isso fora. Aqui o sentido da foto é guardado."""
 
             def build_final_output(self, image, found, sides, texts, *rest):
-                turn = turned(found.boxes, sides.cls_res, texts.txts, texts.scores)
+                ways = facing(found.boxes, sides.cls_res, texts.txts, texts.scores)
                 result = super().build_final_output(image, found, sides, texts, *rest)
-                result.turn = turn
+                # O resultado perde as linhas fracas: o par de texto e nota diz qual é qual.
+                result.turn, result.sides = turned(ways), {(text, score): side for text, score, side, _ in ways}
                 return result
 
         reader = Reader(params={
@@ -61,21 +62,27 @@ def load():
     return reader
 
 
-def turned(boxes, sides, texts, scores) -> int:
-    """Quantos graus girar a foto, no sentido do relógio, para as letras ficarem em pé.
+def facing(boxes, sides, texts, scores) -> list[tuple]:
+    """Para cada linha: texto, nota, quantos graus girar no sentido do relógio para ela ficar em pé, e a área."""
+    ways = []
+    for box, (side, sure), text, score in zip(*(() if part is None else part for part in (boxes, sides, texts, scores))):
+        across, down = numpy.linalg.norm(box[0] - box[1]), numpy.linalg.norm(box[0] - box[3])
+        # Uma linha alta é lida depois de um giro para a esquerda. Se saiu de cabeça para baixo, o certo era o outro lado.
+        over = "180" in side and sure > 0.9
+        ways.append((text, score, (90 if over else 270) if down >= 1.5 * across else (180 if over else 0), across * down))
+    return ways
+
+
+def turned(ways) -> int:
+    """Quantos graus girar a foto para as letras ficarem em pé.
 
     Quem fotografa um pote de cima confunde o sensor do celular, e a foto chega deitada.
     """
     letters, area = Counter(), Counter()
-    for box, (side, sure), text, score in zip(*(() if part is None else part for part in (boxes, sides, texts, scores))):
-        if len(text.strip()) < 3 or score < 0.6:
-            continue
-        across, down = numpy.linalg.norm(box[0] - box[1]), numpy.linalg.norm(box[0] - box[3])
-        # Uma linha alta é lida depois de um giro para a esquerda. Se saiu de cabeça para baixo, o certo era o outro lado.
-        over = "180" in side and sure > 0.9
-        turn = (90 if over else 270) if down >= 1.5 * across else (180 if over else 0)
-        letters[turn] += len(text.strip())
-        area[turn] += across * down
+    for text, score, side, size in ways:
+        if len(text.strip()) >= 3 and score >= 0.6:
+            letters[side] += len(text.strip())
+            area[side] += size
     if not letters:
         return 0
     turn = letters.most_common(1)[0][0]
@@ -95,7 +102,7 @@ def stand(box, turn, width, height):
 
 
 def read(photo: bytes) -> dict | None:
-    """Devolve o giro da foto e as linhas do rótulo, já com o lugar de cada uma na foto em pé. None quando o arquivo não abre como foto."""
+    """Devolve o giro da foto e as linhas do rótulo, cada uma com o próprio giro e o lugar dela na foto em pé. None quando o arquivo não abre como foto."""
     try:
         image = Image.open(io.BytesIO(photo), formats=["JPEG"])
         # O app já manda reduzida. O limite é conferido antes de abrir os pixels.
@@ -123,6 +130,6 @@ def read(photo: bytes) -> dict | None:
     for text, score, box in zip(found.txts, found.scores, found.boxes):
         if score > 0.6 and text.strip():
             edges = [edge * back for edge in (box[:, 0].min(), box[:, 1].min(), box[:, 0].max(), box[:, 1].max())]
-            lines.append({"text": text[:200], "box": [int(edge) for edge in stand(edges, found.turn, width, height)]})
+            lines.append({"text": text[:200], "side": found.sides.get((text, score), found.turn), "box": [int(edge) for edge in stand(edges, found.turn, width, height)]})
     # De cima para baixo, como numa foto em pé.
     return {"turn": found.turn, "lines": sorted(lines, key=lambda line: line["box"][1])[:80]}

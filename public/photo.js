@@ -2,7 +2,7 @@
 // O leitor também diz se a foto chegou deitada, e o app a põe em pé.
 // Quem tem foto oficial entra com ela. A foto da pessoa, só uma miniatura, entra quando ela prefere ou quando não há oficial.
 const camera=$('#camera')
-let shot=null,shotBox,alike=[],shotBrand='',photoFor='',mine=''
+let shot=null,shotTurn=0,shotBox,alike=[],shotBrand='',photoFor='',mine=''
 const photoOk=p=>/^data:image\/jpeg;base64,[\w+/=]+$/.test(p.photo||'')
 // `id` é o produto a trocar. Com `only`, a foto entra no produto que já está na rotina, sem ler o rótulo.
 function takePhoto({id='',f='',only=''}){
@@ -52,13 +52,40 @@ function turned(img,degrees){
  g.translate(c.width/2,c.height/2);g.rotate(degrees*Math.PI/180);g.drawImage(img,-img.width/2,-img.height/2)
  return c
 }
+// O lugar de uma linha depois de girar uma foto de largura w e altura h.
+const turnBox=([l,t,r,b],degrees,w,h)=>degrees===90?[h-b,l,h-t,r]:degrees===180?[w-r,h-b,w-l,h-t]:degrees===270?[t,w-r,b,w-l]:[l,t,r,b]
 const sendShot=async img=>fetch('api/photo',{method:'POST',body:await new Promise(done=>img.toBlob(done,'image/jpeg',.88)),headers:{'Content-Type':'image/jpeg'}})
+// Nestas marcas, o nome fica na vertical com a embalagem em pé. O número diz quantos graus girar para ler o nome.
+const tallNames={Ollie:90}
+// Lê o rótulo e compara com o catálogo. Se a marca não aparece, olha a foto também de lado: o leitor erra nomes grandes na vertical.
+// `brand` é a marca do produto, quando já se sabe qual é. `still` diz se a pessoa ainda espera a resposta.
+async function readLabel(now,brand='',still=()=>true){
+ const res=await sendShot(now)
+ if(!res.ok)return {status:res.status}
+ let {lines,turn=0}=await res.json(),look=lookAlike(lines)
+ lines=lines.map(l=>({...l,at:turn}))
+ if(still()&&(brand?tallNames[brand]!=null:!look.brand))try{
+  const again=await sendShot(turned(now,90))
+  if(again.ok){
+   const side=await again.json()
+   lines=[...lines,...side.lines.map(l=>({...l,at:(90+(side.turn||0))%360,side:((l.side||0)+90)%360}))]
+   look=lookAlike(lines)
+  }
+ }catch{}
+ const name=brand||look.brand,tall=tallNames[name]
+ if(tall!=null){
+  const logo=lines.filter(l=>apart(clean(l.text),clean(name),1)<2).sort((a,b)=>boxArea(b)-boxArea(a))[0]
+  turn=logo?(logo.side-tall+360)%360:0
+ }
+ return {...look,turn,lines:lines.map(l=>({...l,box:turnBox(l.box,(turn-l.at+360)%360,...(l.at%180?[now.height,now.width]:[now.width,now.height]))}))}
+}
+const boxArea=({box:[l,t,r,b]})=>(r-l)*(b-t)
 // A foto só para ilustrar também passa pelo leitor, sem espera: se chegou deitada, ela se endireita sozinha.
 async function straighten(p){
  const now=shot,first=p.photo
  if(!account.photo)return
  try{
-  const res=await sendShot(now),{turn=0,lines=[]}=res.ok?await res.json():{}
+  const {turn=0,lines=[]}=await readLabel(now,p.brand)
   if(!lines.length||shot!==now||p.photo!==first||!state.products.includes(p))return
   shot=turn?turned(now,turn):now;shotBox=around(lines);p.photo=thumb()
   save();draw();if(modal.open&&current===p.id&&$('dialog .hero'))drawItem()
@@ -78,13 +105,11 @@ async function readShot(){
  pop('Procurando',`<div class="shot reading"><img src="${now.toDataURL('image/jpeg',.6)}" alt="A sua foto"></div><p role="status">Lendo o rótulo para achar o produto.</p><button class="quiet" data-act="namePhoto">Procurar pelo nome</button>`)
  const waiting=()=>shot===now&&modal.open&&!!$('dialog .reading')
  try{
-  const res=await sendShot(now)
+  const {status,lines,turn,brand,items}=await readLabel(now,'',waiting)
   if(!waiting())return
-  if(!res.ok)return namePhoto(res.status===429?'Você já fez muitas buscas por foto hoje. Procure pelo nome.':'Não consegui ler a foto agora. Procure pelo nome.')
-  const {lines,turn=0}=await res.json()
-  if(!waiting())return
+  if(status)return namePhoto(status===429?'Você já fez muitas buscas por foto hoje. Procure pelo nome.':'Não consegui ler a foto agora. Procure pelo nome.')
   if(turn)shot=turned(now,turn)
-  const {brand,items}=lookAlike(lines)
+  shotTurn=turn
   alike=items.map(r=>r.p);shotBrand=brand
   if(lines.length)shotBox=around(lines)
   if(alike.length)showAlike()
@@ -98,7 +123,12 @@ function showAlike(){
  pop('Qual é este?',`<div class="shot small"><img src="${thumb()}" alt="A sua foto"><p>Toque no produto que está na sua foto.</p></div><ul class="list alike">${alike.map((p,n)=>`<li><button class="row" data-act="pickAlike" data-n="${n}">${bottle(p)}<span class="text"><b>${esc(p.name)}</b><small>${esc(p.brand)} · ${steps[p.step][1].toLowerCase()}</small></span></button></li>`).join('')}</ul>
  <button class="main soft" data-act="namePhoto">Nenhum destes</button>${shootAgain('quiet')}`)
 }
-acts.pickAlike=({n})=>{const {brand,name,step,img}=alike[n];useProduct({brand,name,step,img,photo:thumb()})}
+acts.pickAlike=({n})=>{
+ const {brand,name,step,img}=alike[n]
+ // Sem ler o nome vertical da marca, o giro seguiu a letra miúda, que ali também fica de lado.
+ if(tallNames[brand]!=null&&shotBrand!==brand&&shotTurn){shot=turned(shot,360-shotTurn);shotBox=undefined;shotTurn=0}
+ useProduct({brand,name,step,img,photo:thumb()})
+}
 // O produto já entrou com a foto oficial. Aqui a pessoa pode preferir a dela.
 function askPhoto(id,photo){current=id;mine=photo;drawChoice()}
 function drawChoice(){
