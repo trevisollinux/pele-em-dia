@@ -43,6 +43,7 @@ SOURCES = {
     "ADCOS": (0, "vtex", "https://www.lojaadcos.com.br"),
     "Dermage": (0, "vtex", "https://www.dermage.com.br"),
     "Zencial": (0, "shopify", "https://www.zencial.com.br"),
+    "Ollie": (0, "shopify", "https://meuollie.com.br"),
     "Beauty of Joseon": (1, "shopify", "https://www.beautyofjoseon.com"),
     "COSRX": (1, "shopify", "https://www.cosrx.com"),
     "Anua": (1, "shopify", "https://www.anua.com"),
@@ -108,7 +109,7 @@ CLEANSE, SERUM, MOISTURIZE, SUN, BODY_WASH, BODY_CREAM, BODY_SUN, OTHER, TONER, 
 SHAMPOO, CONDITIONER, HAIR_MASK, STYLER, HAIR_OIL, HAIR_CARE = range(11, 17)
 NOT_SKINCARE = re.compile(
     r"\b(kits?|combos?|bundles?|sets?|duos?|duplas?|trios?|quartetos?|1 ?\+ ?1|2 ?\+ ?1|essentials|stack|vault|topper|advent|collection|bojagi|packs? of|pack|leve \d|compre|rotinas?|routine|gifts?|gwp|presente|brindes?|mimo|cards?|vale|samples?|amostras?|sachets?|mini|minis|travel|deluxe|trial|refil|refis|refill|"
-    r"batom|batons|gloss|lipstick|lip ?tint|tint|blush|contorno|bronzer|iluminador|highlighter|corretivos?|concealer|base|foundation|cushion|tinted|plumper|po compacto|po solto|po facial|powder pact|paletas?|palettes?|sombras?|eyeshadow|delineador|eyeliner|rimel|mascara (de|para) cilios|cilios|mascara de sobrancelha|sobrancelhas?|brow|lash|primer|fixador|maquiagem|makeup|demaquilante de|esmaltes?|unhas?|nail|"
+    r"batom|batons|gloss|lipstick|lip ?tint|tint|blush|contorno|bronzer|iluminador|highlighter|corretivos?|concealer|base|foundation|cushion|tinted|plumper|po compacto|po solto|po translucido|po facial|powder pact|paletas?|palettes?|sombras?|eyeshadow|delineador|eyeliner|rimel|mascara (de|para) cilios|cilios|mascara de sobrancelha|sobrancelhas?|brow|lash|primer|fixador|maquiagem|makeup|demaquilante de|esmaltes?|unhas?|nail|"
     r"pincel|pinceis|brush|esponjas?|sponge|puff|necessaire|bolsa|bag|pouch|tote|headband|faixa|toalhas?|towel|espelho|mirror|pinca|curvex|escova|organizador|chaveiro|keyring|garrafa|camiseta|merch|sticker|device|booster pro|age-r|gua sha|roller|spatula|espatula|tools?|acessorios?|case|holder|"
     r"pomada|barba|beard|perfumes?|colonia|cologne|fragrance|fragrancia|body splash|deo parfum|parfum|desodorante|deodorant|vela|candle|difusor|home spray|"
     r"capsulas?|suplementos?|supplement|gummies|vitaminas? em|cha|pasta de dentes?|creme dental|dental|enxaguante|bucal|lubrificante|intim[oa]s?|bebes?|baby|calendula bebe|pes|foot|gotas|globulos|medicament\w*|comprimidos|profissional|protocolo|higienizacao|massagem|cachorro|travesseiro|pillow|flavor|sabor|halloween|mystery|treat|edition|top \d|saver|nenem|cheek|limpeza de pele|warranty|garantia|shipping|frete|insurance|protection plan|test|do not|hidden|duplicate|copy|barbear|barbeador|shaving|calos?|bolhas?|filhotes|caes|gatos|pet|pets|lapis|talco|repelente|antimosquitos?|seios|mamilos|valvula|cronograma (capilar|de|super)|aromatizador|sache perfumado|agua de colonia|antisseptico|curativos?|cicatriz(es)?|algodao|hastes|menopausa|frieira|micose|gratis|assaduras?|fraldas?|preservativo)\b"

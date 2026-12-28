@@ -1,6 +1,8 @@
 // O que entra na rotina de cada dia, e a ficha de cada produto.
 const everyDay=[0,1,2,3,4,5,6]
 const placeOf=id=>find(id)?.area
+// Cabelo que só aparece quando ela lava. Com `free`, o produto segue os próprios dias, como os do rosto.
+const washes=id=>placeOf(id)==='Cabelo'&&!find(id).free
 // Corpo desligado sai da rotina, mas os produtos e horários ficam guardados.
 const bodyOff=()=>!!state.profile?.off?.includes('Corpo')
 const bodyOn=()=>!bodyOff()&&state.plan.flat().some(id=>placeOf(id)==='Corpo')
@@ -9,12 +11,12 @@ const bodyOn=()=>!bodyOff()&&state.plan.flat().some(id=>placeOf(id)==='Corpo')
 const washOn=d=>state.checks[d]?.lava
 function planOn(i,d){
  const wd=weekDay(d),wash=washOn(d),off=bodyOff()
- const list=wash===i?[...state.plan[i].filter(id=>placeOf(id)!=='Cabelo'),...new Set(state.plan.flat().filter(id=>placeOf(id)==='Cabelo'))]:state.plan[i]
+ const list=wash===i?[...state.plan[i].filter(id=>!washes(id)),...new Set(state.plan.flat().filter(washes))]:state.plan[i]
  return list.filter(id=>{
   const p=find(id)
   if(!p||off&&p.area==='Corpo')return false
   if(p.turn)return p.turn===treatmentOn(d)&&(p.area!=='Cabelo'||wash===undefined||wash===i)
-  if(p.area==='Cabelo'&&wash!==undefined)return wash===i&&(!isWash(d)||!p.days||p.days.includes(wd))
+  if(washes(id)&&wash!==undefined)return wash===i&&(!isWash(d)||!p.days||p.days.includes(wd))
   return !p.days||p.days.includes(wd)
  }).sort((a,b)=>byOrder(find(a),find(b)))
 }
@@ -48,12 +50,13 @@ function tagOf(p){
 let current=''
 function openItem(id){current=id;drawItem()}
 function drawItem(){
- const p=find(current),n=stepOf(p),wash=p.area==='Cabelo',inPlan=state.plan.map(l=>l.includes(current)),at=modal.open?modal.scrollTop:0,on=document.activeElement?.dataset.focus,more=$('dialog details')?.open
- pop(steps[n][2]||'Outro cuidado',`<div class="hero">${bottle(p)}<div><p>${esc(displayName(p))}</p>${tagOf(p)}${isSuggestion(p)?'':`<button class="quiet" data-act="photoItem" data-focus="photoItem">${photoOk(p)?'Trocar a foto':'Pôr uma foto'}</button>`}</div></div>
+ const p=find(current),n=stepOf(p),wash=washes(current),example=isExample(p),days=dayFields(p,wash),inPlan=state.plan.map(l=>l.includes(current)),at=modal.open?modal.scrollTop:0,on=document.activeElement?.dataset.focus,more=$('dialog details')?.open
+ pop(steps[n][2]||'Outro cuidado',`<div class="hero">${bottle(p)}<div><p>${esc(displayName(p))}</p>${tagOf(p)}${example?'':`<button class="quiet" data-act="photoItem" data-focus="photoItem">${photoOk(p)?'Trocar a foto':'Pôr uma foto'}</button>${photoOk(p)?'<button class="quiet" data-act="turnItem" data-focus="turnItem">Girar</button>':''}`}</div></div>
  <p>${steps[n][5]}${p.brand?' Confira também o rótulo do seu produto.':''}</p>
- ${wash?`<p class="help">${p.turn?'Aparece nos dias de '+treatments[p.turn].name.toLowerCase()+' do cronograma.':'Aparece quando você lava o cabelo.'}</p>`:`<div class="chips">${names.map((t,i)=>chip(t,'itemTurn',inPlan[i],{n:i},i?'moon':'sun')).join('')}</div>${inPlan.some(Boolean)?'':'<p class="help">Sem horário, ele fica guardado em Produtos.</p>'}`}
- ${isSuggestion(p)?`${shootButtons(current)}<button class="quiet" data-act="swap" data-id="${current}">Procurar pelo nome</button><button class="quiet" data-act="itemDelete">Tirar da rotina</button>`
- :`${chipRow(p)}${buyLink(p)}<details ${more?'open':''}><summary>Dias e validade</summary>${dayFields(p,wash)}${lifeFields(p)}${photoOk(p)?`<button class="quiet" data-act="photoOff">Voltar para a ${packOf(p)?'foto oficial':'ilustração'}</button>`:''}</details>
+ ${p.area==='Cabelo'&&!p.turn?`<div class="chips">${chip('Quando eu lavar','itemFree',!p.free,{n:0})}${chip('Em outros dias','itemFree',p.free,{n:1})}</div>`:''}
+ ${wash?`<p class="help">${p.turn?'Aparece nos dias de '+treatments[p.turn].name.toLowerCase()+' do cronograma.':'Aparece quando você lava o cabelo.'}</p>`:`<div class="chips">${names.map((t,i)=>chip(t,'itemTurn',inPlan[i],{n:i},i?'moon':'sun')).join('')}</div>${inPlan.some(Boolean)?'':'<p class="help">Sem horário, ele fica guardado em Produtos.</p>'}${p.days?`<p class="help">Dias de uso: ${daysLabel(p)}.</p>`:''}`}
+ ${example?`${days?`<details ${more?'open':''}><summary>Dias de uso</summary>${days}</details>`:''}<p>Já tem o seu? Ponha no lugar deste exemplo.</p>${shootButtons(current)}<button class="quiet" data-act="swap" data-id="${current}">Procurar pelo nome</button><button class="quiet" data-act="itemDelete">Tirar da rotina</button>`
+ :`${chipRow(p)}${buyLink(p)}<details ${more?'open':''}><summary>Dias e validade</summary>${days}${lifeFields(p)}${photoOk(p)?`<button class="quiet" data-act="photoOff">Voltar para a ${packOf(p)?'foto oficial':'ilustração'}</button>`:''}</details>
  <button class="main soft" data-act="swap" data-id="${current}">Trocar produto</button><button class="quiet" data-act="itemDelete">Excluir produto</button>`}`)
  modal.scrollTop=at;if(on)$(`dialog [data-focus="${on}"]`)?.focus({preventScroll:true})
 }
@@ -68,6 +71,13 @@ const lifeFields=p=>`<div class="split"><label>Aberto em<input type="date" id="o
 const changed=()=>{save();draw();drawItem()}
 acts.item=({id})=>openItem(id)
 acts.itemTurn=({n})=>{const l=state.plan[n];if(l.includes(current))state.plan[n]=l.filter(id=>id!==current);else place(n,current);changed()}
+acts.itemFree=({n})=>{
+ const p=find(current),{washDays=[],washAt=1}=state.profile||{}
+ if(n===(p.free?1:0))return
+ if(n){p.free=true;setDays(p,null)}
+ else{delete p.free;setDays(p,washDays.length<7?[...washDays]:null);state.plan=state.plan.map(l=>l.filter(id=>id!==current));place(washAt,current)}
+ changed()
+}
 acts.itemLow=()=>{const p=find(current);if(p.low)delete p.low;else p.low=true;changed()}
 acts.itemNew=()=>{const p=find(current);delete p.low;p.opened=today();changed()}
 acts.itemMask=({f})=>{const p=find(current);if(p.turn===f)delete p.turn;else{p.turn=f;delete p.days}changed()}
@@ -81,7 +91,7 @@ acts.itemDelete=()=>{
  const p=find(current),before=clone({products:state.products,plan:state.plan})
  state.products=state.products.filter(x=>x.id!==current);state.plan=state.plan.map(l=>l.filter(id=>id!==current))
  modal.close();save();draw()
- toast(isSuggestion(p)?'Saiu da rotina.':'Produto excluído.',()=>{Object.assign(state,before);save();draw()})
+ toast(isExample(p)?'Saiu da rotina.':'Produto excluído.',()=>{Object.assign(state,before);save();draw()})
 }
 document.addEventListener('change',e=>{
  const {id,value}=e.target,p=find(current)

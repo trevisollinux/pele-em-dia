@@ -26,7 +26,7 @@ function showFound(){
   +(text.length>1?`<li><button class="quiet" data-act="useText">Usar “${esc(text)}”</button></li>`:'')
 }
 document.addEventListener('input',e=>{if(e.target.id==='q'){query=e.target.value;limit=12;showFound()}})
-document.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter')e.target.blur()})
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='q')e.target.blur();if(e.target.id==='extra')acts.addNamed()})
 acts.adding=()=>openPicker()
 acts.swap=({id})=>openPicker(id)
 acts.moreFound=()=>{limit+=24;showFound()}
@@ -47,33 +47,78 @@ function useProduct(pick){
   const item=itemOf({brand,name,step,img,photo:ask?'':photo})
   // Na mesma etapa, ele entra no lugar do anterior, com os mesmos horários e dias. A validade recomeça.
   if(old.step!==item.step)delete old.turn
-  delete old.photo;Object.assign(old,item);['opened','pao','low'].forEach(k=>delete old[k]);sortPlan()
+  delete old.photo;delete old.own;Object.assign(old,item);['opened','pao','low'].forEach(k=>delete old[k]);sortPlan()
   modal.close();save('Produto trocado.');draw();if(ask)askPhoto(old.id,photo);return
  }
- const id=putProduct({brand,name,step,img,photo:ask?'':photo})
+ // Entrar no lugar do exemplo ou junto dele é escolha da pessoa. Quem tocou em “Incluir etapa” já escolheu.
+ const guess=joinAt<0&&exampleFor(pick)
+ if(guess){chosen={brand,name,step,img,photo};drawInstead(guess);return}
+ addProduct({brand,name,step,img,photo})
+}
+function addProduct({photo,...pick}){
+ const ask=!!photo&&!!packOf(pick),id=putProduct({...pick,photo:ask?'':photo},joinAt)
  save('Entrou na sua rotina.');draw();if(ask)askPhoto(id,photo);else openItem(id)
 }
+let chosen
+const turnOf=({name,step})=>step===13?maskTurn(name):''
+const exampleFor=pick=>state.products.find(p=>isExample(p)&&slotOf(p)===slotOf({step:stepTypes[pick.step],turn:turnOf(pick)})&&state.plan.flat().includes(p.id))
+function drawInstead(guess){
+ const row=(p,text)=>`<li><div class="row">${bottle(p)}<span class="text"><b>${esc(p.name)}</b><small>${text}</small></span></div></li>`
+ pop('No lugar ou junto?',`<p>A sua rotina já tem um exemplo dessa etapa.</p><ul class="list">${row({...chosen,photo:'',area:areaOf(chosen.step)},esc(chosen.brand||'O seu produto'))}${row(guess,'Exemplo do app')}</ul>
+ <button class="main" data-act="putInstead" data-id="${guess.id}">Usar no lugar do exemplo</button><button class="main soft" data-act="putBeside">Usar os dois</button>`)
+}
+acts.putInstead=({id})=>{swapping=id;useProduct(chosen);if(!modal.open)openItem(id)}
+acts.putBeside=()=>addProduct(chosen)
 const itemOf=({brand,name,step,img,photo})=>({step:stepTypes[step],name,img,area:areaOf(step),brand,...(photo&&{photo})})
-// Põe um produto novo na rotina e devolve o id dele.
-function putProduct(pick){
- const item=itemOf(pick),{name,step}=pick
- if(item.area==='Corpo'&&!bodyOn())turnBody(true)
- if(item.area==='Cabelo'&&!hasHair(state.profile?.area))retune({...blank(),...state.profile,area:withPlace(state.profile?.area,2),hairStart:monday(today())})
- if(step===13)item.turn=maskTurn(name)
- if(!item.turn)delete item.turn
- // O produto dela ocupa o lugar da sugestão da mesma etapa. Se já houver um dela, entra mais um.
- const guess=state.products.find(p=>isSuggestion(p)&&slotOf(p)===slotOf(item)&&state.plan.flat().includes(p.id))
- let id
- if(guess){id=guess.id;Object.assign(guess,item);delete guess.low}
- else{
-  if(step===10)item.days=[6]
-  if(item.area==='Cabelo'&&!item.turn&&state.profile.washDays.length<7)item.days=[...state.profile.washDays]
-  id=newProduct(item)
-  const on=item.area==='Cabelo'?[state.profile.washAt===0,state.profile.washAt===1]:steps[step][4]
-  on.forEach((yes,i)=>yes&&place(i,id))
+// Põe um produto novo na rotina, sem tirar nenhum, e devolve o id dele. `at` é o período que a pessoa pediu, ou -1 para os de costume.
+function putProduct(pick,at=-1){
+ const item=itemOf(pick),{step}=pick,turn=turnOf(pick),{washDays=[],washAt=1}=state.profile||{}
+ if(turn)item.turn=turn
+ if(pick.own)item.own=true
+ if(step===10)item.days=[at<0?6:weekDay(day)]
+ if(item.area==='Cabelo'&&!turn){
+  // Finalizador, óleo e tratamento também se usam sem lavar.
+  if(at>=0&&step>13&&!planOn(at,day).some(washes))item.free=true
+  else if(washDays.length<7)item.days=[...washDays]
  }
+ const id=newProduct(item),on=at>=0?[at===0,at===1]:item.area==='Cabelo'?[washAt===0,washAt===1]:steps[step][4]
+ on.forEach((yes,i)=>yes&&place(i,id))
+ if(at>=0)showIn(at,id)
+ else if(item.area==='Corpo'&&bodyOff())turnBody(true)
  return id
 }
+// O que ela inclui num período aparece nele no mesmo dia.
+function showIn(i,id){
+ const p=find(id)
+ if(p.area==='Corpo'&&bodyOff())turnBody(true)
+ if(!state.plan[i].includes(id))place(i,id)
+ if(planOn(i,day).includes(id))return
+ if(washes(id))(state.checks[day]??={}).lava=i
+ else if(p.days){const days=[...p.days,weekDay(day)].sort((a,b)=>a-b);setDays(p,days.length<7?days:null)}
+}
+
+// Incluir etapa: a pessoa toca no tipo de cuidado, em algo que já tem ou procura um produto. Nada sai da rotina.
+let joinAt=-1
+modal.addEventListener('close',()=>{joinAt=-1})
+const joinTitle=()=>joinAt?'Incluir à noite':'Incluir de manhã'
+acts.include=({n})=>{
+ joinAt=n
+ const kinds=a=>steps.map((s,k)=>areaOf(k)===a&&k!==7?chip(s[1],'addKind',false,{n:k}):'').join('')
+ const spare=state.products.filter(p=>!state.plan[n].includes(p.id)&&!p.turn&&!(washes(p.id)&&state.plan[1-n].includes(p.id))).sort(byOrder)
+ pop(joinTitle(),`${places.map(a=>`<h3>${a}</h3><div class="chips">${kinds(a)}${a==='Rosto'?chip('Outro cuidado','addOther',false,{},'plus'):''}</div>`).join('')}
+ ${spare.length?`<h3>Você já tem</h3><ul class="list">${spare.map(p=>`<li><button class="row" data-act="addSpare" data-id="${p.id}">${bottle(p)}<span class="text"><b>${esc(p.name)}</b><small>${p.brand?esc(p.brand)+' · ':''}${state.plan[1-n].includes(p.id)?(n?'só de manhã':'só à noite'):'fora da rotina'}</small></span>${ic('plus',22)}</button></li>`).join('')}</ul>`:''}
+ <button class="main" data-act="photo">${ic('camera',22)}Achar pela foto</button><button class="main soft" data-act="adding">Procurar pelo nome</button>`)
+}
+// Uma etapa sem produto. `own` diz que foi ela quem incluiu: mudar o tipo de pele não a tira nem a troca.
+acts.addKind=({n})=>{
+ const kind=steps[n][1],twin=state.products.find(p=>stepOf(p)===n&&!p.turn&&isExample(p)&&!state.plan[joinAt].includes(p.id)&&!washes(p.id))
+ if(twin){twin.own=true;return acts.addSpare({id:twin.id})}
+ const many=state.products.filter(p=>p.own&&stepOf(p)===n).length
+ carried='';addProduct({brand:'',name:many?`${kind} ${many+1}`:kind,step:n,img:drawingOf[n],own:true})
+}
+acts.addSpare=({id})=>{showIn(joinAt,id);save('Entrou na sua rotina.');draw();openItem(id)}
+acts.addOther=()=>{pop('Qual é o cuidado?','<input id="extra" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Nome do cuidado" placeholder="Massagem no rosto"><button class="main" data-act="addNamed">Incluir</button>');$('#extra').focus()}
+acts.addNamed=()=>{const name=$('#extra').value.trim();if(!name){$('#extra').focus();return}addProduct({brand:'',name,step:7,img:drawingOf[7]})}
 // A máscara de cabelo segue o cronograma quando o nome diz de que tipo ela é.
 function maskTurn(name){
  if(!state.profile?.washDays?.length)return ''

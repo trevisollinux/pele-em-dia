@@ -7,7 +7,7 @@ from server import app as server, photos
 from tests.test_api import login, visitor
 
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 50
-FOUND = [{"text": "Limpador Facial", "box": [1, 2, 3, 4]}]
+FOUND = {"turn": 0, "lines": [{"text": "Limpador Facial", "box": [1, 2, 3, 4]}]}
 
 
 @pytest.fixture
@@ -27,9 +27,9 @@ def send(client, body=JPEG, **headers):
 def test_le_com_e_sem_conta(reader, monkeypatch):
     client = visitor()
     assert client.get("/api/me").json()["photo"] is True
-    assert send(client).json() == {"lines": FOUND}
+    assert send(client).json() == FOUND
     login(client, "fotografa", monkey=monkeypatch)
-    assert send(client).json() == {"lines": FOUND}
+    assert send(client).json() == FOUND
     assert reader == [JPEG, JPEG]
 
 
@@ -77,14 +77,39 @@ def jpeg(size, text=""):
 
 
 def test_le_um_rotulo_de_verdade():
-    lines = photos.read(jpeg((900, 600), "Limpador Facial\nPS-01 FPS 60"))
+    found = photos.read(jpeg((900, 600), "Limpador Facial\nPS-01 FPS 60"))
+    lines = found["lines"]
+    assert found["turn"] == 0
     assert [line["text"] for line in lines] == ["Limpador Facial", "PS-01 FPS 60"]
     left, top, right, bottom = lines[0]["box"]
     assert 0 < left < right < 900 and 0 < top < bottom < 300
-    assert photos.read(jpeg((400, 400))) == []
+    assert photos.read(jpeg((400, 400))) == {"turn": 0, "lines": []}
     # A foto maior é reduzida para ler, e as posições continuam na escala dela.
-    big = photos.read(jpeg((1800, 1200), "Limpador Facial"))[0]["box"]
+    big = photos.read(jpeg((1800, 1200), "Limpador Facial"))["lines"][0]["box"]
     assert abs(big[0] - left) < 15 and abs(big[2] - right) < 15
+
+
+@pytest.mark.parametrize("degrees", [90, 180, 270])
+def test_foto_deitada(degrees):
+    """O giro devolvido põe a foto em pé, e as posições já são as da foto em pé."""
+    text, out = "Limpador Facial\nPS-01 FPS 60", io.BytesIO()
+    up = photos.read(jpeg((900, 600), text))["lines"]
+    # O Pillow gira para a esquerda; o app desfaz girando para a direita.
+    Image.open(io.BytesIO(jpeg((900, 600), text))).rotate(degrees, expand=True).save(out, "JPEG")
+    found = photos.read(out.getvalue())
+    assert found["turn"] == degrees
+    assert [line["text"] for line in found["lines"]] == [line["text"] for line in up]
+    assert all(abs(a - b) < 20 for x, y in zip(up, found["lines"]) for a, b in zip(x["box"], y["box"]))
+
+
+def test_nome_na_vertical_nao_gira():
+    logo, label = Image.open(io.BytesIO(jpeg((560, 200), "ollie"))).rotate(90, expand=True), Image.new("RGB", (900, 700), "white")
+    label.paste(logo, (30, 60))
+    draw, small = ImageDraw.Draw(label), ImageFont.load_default(44)
+    draw.multiline_text((270, 300), "creme hidratante\npara as mãos\ncom vitamina E", "black", small, spacing=24)
+    out = io.BytesIO()
+    label.save(out, "JPEG")
+    assert photos.read(out.getvalue())["turn"] == 0
 
 
 def test_arquivo_estranho_nao_derruba():

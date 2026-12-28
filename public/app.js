@@ -31,13 +31,13 @@ const pages={home,products,diary,me,skin:skinPage,hair:hairPage}
 const tabs=[['home','routine','Rotina'],['products','products','Produtos'],['diary','diary','Diário'],['me','me','Perfil']]
 function draw(top){
  const focus=document.activeElement?.dataset?.focus,tab=['skin','hair'].includes(page)?'me':page
- const night=page==='home'?shown===1:turnNow()===1,first=page==='home'&&isNew()
+ const night=page==='home'&&!wide.matches?shown===1:turnNow()===1,first=page==='home'&&isNew()
  document.body.className=(night?'night ':'')+(document.body.classList.contains('still')?'still ':'')+page+(first?' start':'')
  document.body.dataset.fruit=fruit
  $('meta[name=theme-color]').content=night?'#e0ccab':'#ebe6db'
  main.innerHTML=first?startPage():(pages[page]||home)()
  $('nav').innerHTML=tabs.map(([k,icon,t])=>`<button data-act="go" data-f="${k}" data-focus="nav${k}" ${tab===k?'aria-current="page"':''}>${ic(icon)}${t}</button>`).join('')
- globalThis.setFloats?.(first?3+introCare().filter(Boolean).length:page==='home'?3+count(shown):2)
+ globalThis.setFloats?.(first?3+introCare().filter(Boolean).length:page==='home'?3+count(wide.matches?turnNow():shown):2)
  fresh=''
  if(top)scrollTo(0,0)
  if(focus&&!modal.open)$(`[data-focus="${focus}"]`)?.focus({preventScroll:true})
@@ -53,15 +53,24 @@ function go(next){
 }
 addEventListener('popstate',e=>{const next=e.state?.page||'home';if(next!==page){page=next;draw(true)}})
 
+// No computador e no tablet, a manhã e a noite aparecem lado a lado. A medida é a mesma do style.css.
+const wide=matchMedia('(min-width:47em)')
+wide.onchange=()=>draw()
+const leftText=i=>{const all=planOn(i,day).length,left=all-count(i);return !all?'Nada para agora.':!left?'Tudo feito.':left===all?plural(left,'cuidado','cuidados')+'.':left===1?'Falta 1.':`Faltam ${left}.`}
+function turnPart(i){
+ const list=planOn(i,day),hair=list.some(washes)
+ return `<ul class="card list">${list.map(id=>{const p=find(id),ok=checked(i,id),verb=steps[stepOf(p)][2]
+ return `<li><button class="row" role="checkbox" aria-checked="${ok}" data-act="tick" data-id="${id}" data-n="${i}" data-focus="${i+id}">${bottle(p)}<span class="text"><b>${verb||esc(displayName(p))}</b>${verb&&!p.own?`<small>${esc(displayName(p))}</small>`:''}${tagOf(p)}</span><span class="mark ${fresh===i+id?'fresh':''}">${ok?slice():''}</span></button></li>`}).join('')}
+ <li><button class="more" data-act="include" data-n="${i}" data-focus="include${i}">${ic('plus',22)}Incluir etapa</button></li></ul>
+ <div class="chips">${chip('Corpo','body',bodyOn(),{f:i},bodyOn()?'check':'plus')}${chip('Lavar o cabelo','wash',hair,{n:i},hair?'check':'plus')}</div>`
+}
 function home(){
- const list=planOn(shown,day),left=list.length-count(shown),hair=list.some(id=>placeOf(id)==='Cabelo'),now=day===today()
- const text=!list.length?'Nada para agora.':!left?'Tudo feito.':left===list.length?plural(left,'cuidado','cuidados')+'.':left===1?'Falta 1.':`Faltam ${left}.`
- return `<header><p class="brand">Pele em Dia</p><h1>${showDate(day,{weekday:'long'}).replace('-feira','')}, ${dateObj(day).getDate()}</h1><p>${text}</p></header>
+ const now=day===today(),both=wide.matches,at=both?turnNow():shown
+ return `<header><p class="brand">Pele em Dia</p><h1>${showDate(day,{weekday:'long'}).replace('-feira','')}, ${dateObj(day).getDate()}</h1>${both?'':`<p>${leftText(shown)}</p>`}</header>
  ${now?'':`<div class="chips lead"><button class="chip" data-act="day" data-d="${today()}">${ic('left',18)}Voltar para hoje</button></div>`}
- <div class="turnTabs">${names.map((t,i)=>`<button data-act="turn" data-n="${i}" data-focus="turn${i}" aria-pressed="${shown===i}">${ic(i?'moon':'sun',22)}${t}</button>`).join('')}</div>
- ${list.length?`<ul class="card list">${list.map(id=>{const p=find(id),ok=checked(shown,id),verb=steps[stepOf(p)][2]
- return `<li><button class="row" role="checkbox" aria-checked="${ok}" data-act="tick" data-id="${id}" data-focus="${id}">${bottle(p)}<span class="text"><b>${verb||esc(displayName(p))}</b>${verb?`<small>${esc(displayName(p))}</small>`:''}${tagOf(p)}</span><span class="mark ${fresh===id?'fresh':''}">${ok?slice():''}</span></button></li>`}).join('')}</ul>`:''}
- <div class="chips">${chip('Corpo','body',bodyOn(),{},bodyOn()?'check':'plus')}${chip('Lavar o cabelo','wash',hair,{},hair?'check':'plus')}</div>${now&&list.length&&!left?remindCard()||saveCard():''}`
+ ${both?`<div class="cols">${names.map((t,i)=>`<section><h2 class="turnTitle">${ic(i?'moon':'sun',24)}${t}<small>${leftText(i)}</small></h2>${turnPart(i)}</section>`).join('')}</div>`
+ :`<div class="turnTabs">${names.map((t,i)=>`<button data-act="turn" data-n="${i}" data-focus="turn${i}" aria-pressed="${shown===i}">${ic(i?'moon':'sun',22)}${t}</button>`).join('')}</div>${turnPart(shown)}`}
+ ${now&&planOn(at,day).length&&count(at)===planOn(at,day).length?remindCard()||saveCard():''}`
 }
 // Convite para a conta, só depois de uma rotina completa e uma única vez.
 const laterKey=db+'.depois'
@@ -71,11 +80,11 @@ function saveCard(){
 }
 function products(){
  const all=[...state.products].sort(byOrder),renew=all.filter(p=>p.brand&&needsNew(p)),used=new Set(state.plan.flat())
- const line=p=>`<li><button class="row" data-act="item" data-id="${p.id}" data-focus="${p.id}">${bottle(p)}<span class="text"><b>${esc(p.name)}</b><small>${[p.brand&&esc(p.brand),steps[stepOf(p)][1],isSuggestion(p)&&'sugestão',!used.has(p.id)&&'fora da rotina'].filter(Boolean).join(' · ')}</small>${tagOf(p)}</span>${ic('right',20)}</button></li>`
+ const line=p=>`<li><button class="row" data-act="item" data-id="${p.id}" data-focus="${p.id}">${bottle(p)}<span class="text"><b>${esc(p.name)}</b><small>${[p.brand&&esc(p.brand),p.own?'escolha o seu produto':steps[stepOf(p)][1],isSuggestion(p)&&'sugestão',!used.has(p.id)&&'fora da rotina'].filter(Boolean).join(' · ')}</small>${tagOf(p)}</span>${ic('right',20)}</button></li>`
  const group=(title,list)=>list.length?`${title?`<h2>${title}</h2>`:''}<ul class="card list">${list.map(line).join('')}</ul>`:''
  const byArea=places.map(a=>[a,all.filter(p=>p.area===a&&!renew.includes(p))]).filter(([,l])=>l.length)
  return `<header><h1>Produtos</h1></header>${group('Hora de repor',renew)}${byArea.map(([a,l])=>group(byArea.length>1||renew.length?a:'',l)).join('')}
- <button class="main" data-act="photo">${ic('camera',22)}Achar pela foto</button><button class="main soft" data-act="adding">${ic('plus',22)}Procurar pelo nome</button><button class="quiet" data-act="go" data-f="skin">Ajustar ao meu tipo de pele</button>`
+ <div class="ways"><button class="main" data-act="photo">${ic('camera',22)}Achar pela foto</button><button class="main soft" data-act="adding">${ic('plus',22)}Procurar pelo nome</button></div><button class="quiet" data-act="go" data-f="skin">Ajustar ao meu tipo de pele</button>`
 }
 
 // Diário
@@ -94,13 +103,13 @@ function diary(){
  const ask=(title,field,list)=>`<h3>${title}</h3><div class="chips">${[...list,...(log[field]&&!list.includes(log[field])?[log[field]]:[])].map((t,n)=>chip(esc(t),'feel',log[field]===t,{f:field,n})).join('')}</div>`
  const face=hasFace(state.profile?.area)||log.feel,body=bodyOn()||log.feelBody,hair=state.products.some(p=>p.area==='Cabelo')||log.feelHair
  return `<header><h1>Diário</h1><p>${recent.length>2&&top&&top[1]>1?`Pele ${top[0].toLowerCase()} em ${top[1]} dos últimos ${recent.length} registros.`:''}</p></header>
- <section class="week" aria-label="Semana"><button class="step" data-act="week" data-n="-7" data-focus="week-7" aria-label="Semana anterior">${ic('left',22)}</button><div>${weekdays.map((w,i)=>{const d=shift(start,i),v=dayPart(d),off=d>today()
+ <div class="${logs.length?'cols':''}"><div><section class="week" aria-label="Semana"><button class="step" data-act="week" data-n="-7" data-focus="week-7" aria-label="Semana anterior">${ic('left',22)}</button><div>${weekdays.map((w,i)=>{const d=shift(start,i),v=dayPart(d),off=d>today()
  return `<button data-act="day" data-d="${d}" data-focus="day${d}" ${off?'disabled':''} aria-pressed="${d===day}" aria-label="${showDate(d)}, ${Math.round(v*100)}% feito${state.diary[d]?', com anotação':''}">${w[0]}${slice(v)}<b class="${state.diary[d]?'noted':''}">${dateObj(d).getDate()}</b></button>`}).join('')}</div><button class="step" data-act="week" data-n="7" data-focus="week7" ${shift(start,7)>today()?'disabled':''} aria-label="Próxima semana">${ic('right',22)}</button></section>
  <button class="card streak" data-act="goals" data-focus="goals">${slice(streak()?1:0)}<b>${goalText()}</b>${ic('right',20)}</button>
  <section id="journal" class="card block"><h2>${dayName(day)}</h2>${face?ask(body?'Pele do rosto':'Como está a pele?','feel',feelings):''}${body?ask('Pele do corpo','feelBody',feelings):''}${hair?ask('Cabelo','feelHair',hairFeelings):''}
  <textarea id="note" data-focus="note" maxlength="2000" rows="2" aria-label="Anotação do dia" placeholder="Anotar algo">${esc(log.text)}</textarea></section>
- ${day===today()?'':'<button class="quiet" data-act="go" data-f="home">Ver a rotina desse dia</button>'}
- ${logs.length?`<h2>Anotações</h2><ul class="card list">${logs.slice(0,allLogs?999:4).map(([d,l])=>`<li><button class="row plain" data-act="day" data-d="${d}"><span class="text"><b>${dayName(d)}</b><small>${esc(logSummary(l).slice(0,140))}</small></span></button></li>`).join('')}</ul>${logs.length>4&&!allLogs?'<button class="quiet" data-act="allLogs">Ver todas</button>':''}`:''}`
+ ${day===today()?'':'<button class="quiet" data-act="go" data-f="home">Ver a rotina desse dia</button>'}</div>
+ ${logs.length?`<div><h2>Anotações</h2><ul class="card list">${logs.slice(0,allLogs?999:4).map(([d,l])=>`<li><button class="row plain" data-act="day" data-d="${d}"><span class="text"><b>${dayName(d)}</b><small>${esc(logSummary(l).slice(0,140))}</small></span></button></li>`).join('')}</ul>${logs.length>4&&!allLogs?'<button class="quiet" data-act="allLogs">Ver todas</button>':''}</div>`:''}</div>`
 }
 function setLog(change){
  const {feel='',feelBody,feelHair,text='',...rest}={...state.diary[day],...change}
@@ -118,10 +127,10 @@ function me(){
  const line=(title,sub,act,f='')=>`<li><button class="row plain" data-act="${act}" data-f="${f}" data-focus="${act+f}"><span class="text"><b>${title}</b><small>${esc(sub)}</small></span>${ic('right',20)}</button></li>`
  const link=(text,act)=>`<button class="quiet" data-act="${act}">${text}</button>`
  return `<header><h1>${user?.name?esc(user.name):'Perfil'}</h1>${user?`<p class="mail">${esc(user.email)}</p><p class="mail" role="status">${account.status==='pendente'?'Salvo neste aparelho. Vai para a conta quando houver internet.':'Diário salvo na sua conta.'}</p>`:''}</header>
- ${user?'':`<section class="card block"><h2>${login?'Guarde o seu diário':'Seu diário fica neste aparelho'}</h2><p>${login?'Hoje ele fica só neste aparelho. Com a conta Google, você não perde nada e usa em outros também.':'Quem usar este navegador poderá ver os seus registros.'}</p>${login?`<button class="main" data-act="signIn">${googleIcon}Entrar com o Google</button>`:''}</section>`}
- <ul class="card list">${line('Minha pele',skinLabel(p),'go','skin')}${line('Meu cabelo',hairLabel(p),'go','hair')}${line('Lembretes',remindLabel(),'reminders')}${line('Minhas metas',goalText(),'goals')}</ul>
- <section class="card block"><h2>A sua fruta</h2><div class="fruits">${Object.entries(fruits).map(([k,t])=>`<button data-act="fruit" data-f="${k}" data-focus="fruit${k}" aria-pressed="${fruit===k}"><img src="${painting('marca',k)}" alt="">${t}</button>`).join('')}</div></section>
- <div class="links">${link('Compartilhar o app','shareLink')}${link('Sobre e privacidade','about')}${link('Baixar meus dados','exportData')}${user?link('Sair da conta','logout'):''}${link('Apagar tudo e recomeçar','reset')}${user?link('Excluir minha conta','deleteAccount'):''}</div>`
+ <div class="cols"><div>${user?'':`<section class="card block"><h2>${login?'Guarde o seu diário':'Seu diário fica neste aparelho'}</h2><p>${login?'Hoje ele fica só neste aparelho. Com a conta Google, você não perde nada e usa em outros também.':'Quem usar este navegador poderá ver os seus registros.'}</p>${login?`<button class="main" data-act="signIn">${googleIcon}Entrar com o Google</button>`:''}</section>`}
+ <ul class="card list">${line('Minha pele',skinLabel(p),'go','skin')}${line('Meu cabelo',hairLabel(p),'go','hair')}${line('Lembretes',remindLabel(),'reminders')}${line('Minhas metas',goalText(),'goals')}</ul></div>
+ <div><section class="card block"><h2>A sua fruta</h2><div class="fruits">${Object.entries(fruits).map(([k,t])=>`<button data-act="fruit" data-f="${k}" data-focus="fruit${k}" aria-pressed="${fruit===k}"><img src="${painting('marca',k)}" alt="">${t}</button>`).join('')}</div></section>
+ <div class="links">${link('Compartilhar o app','shareLink')}${link('Sobre e privacidade','about')}${link('Baixar meus dados','exportData')}${user?link('Sair da conta','logout'):''}${link('Apagar tudo e recomeçar','reset')}${user?link('Excluir minha conta','deleteAccount'):''}</div></div></div>`
 }
 
 document.addEventListener('submit',e=>e.preventDefault())
@@ -129,23 +138,23 @@ const ask=(title,text,yes,act)=>pop(title,`<p>${text}</p><button class="main" da
 Object.assign(acts,{
  go:({f})=>go(f),close:()=>modal.close(),
  turn:({n})=>{shown=n;draw()},
- tick:({id})=>{
-  const list=state.checks[day]??={},k=shown+'-'+id,before=streak()
-  if(list[k])delete list[k];else{list[k]=true;fresh=id}
+ tick:({id,n})=>{
+  const list=state.checks[day]??={},k=n+'-'+id,before=streak()
+  if(list[k])delete list[k];else{list[k]=true;fresh=n+id}
   record(day);save();draw()
-  const left=planOn(shown,day).length-count(shown);$('#live').textContent=left?`Faltam ${left}.`:'Tudo feito.'
+  const left=planOn(n,day).length-count(n);$('#live').textContent=left?`Faltam ${left}.`:'Tudo feito.'
   const reached=milestones.findLast(m=>m>before&&m<=streak())
   if(reached)showGoals(reached)
  },
  body:()=>{turnBody(!bodyOn());record(day);save()},
- wash:()=>{
-  const list=state.checks[day]??={},was=planOn(shown,day).some(id=>placeOf(id)==='Cabelo')
+ wash:({n})=>{
+  const list=state.checks[day]??={},was=planOn(n,day).some(washes)
   delete list.lava
-  if(!hasHair(state.profile?.area)&&!state.plan.flat().some(id=>placeOf(id)==='Cabelo'))
-   retune({...blank(),...state.profile,area:withPlace(state.profile?.area,2),washAt:shown,hairStart:monday(today())})
+  if(!hasHair(state.profile?.area)&&!state.plan.flat().some(washes))
+   retune({...blank(),...state.profile,area:withPlace(state.profile?.area,2),washAt:n,hairStart:monday(today())})
   // Só guarda a escolha do dia quando ela difere do que já estava previsto.
-  const planned=[0,1].map(i=>planOn(i,day).some(id=>placeOf(id)==='Cabelo'))
-  if(was?planned[0]||planned[1]:!planned[shown]||planned[1-shown])list.lava=was?-1:shown
+  const planned=[0,1].map(i=>planOn(i,day).some(washes))
+  if(was?planned[0]||planned[1]:!planned[n]||planned[1-n])list.lava=was?-1:n
   if(!Object.keys(list).length)delete state.checks[day]
   record(day);save();draw()
  },

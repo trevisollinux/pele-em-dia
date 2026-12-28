@@ -27,7 +27,7 @@ function suggest(p){
 // Nomes que o app já sugeriu, nesta versão e nas anteriores. É assim que ele reconhece uma sugestão sem marca.
 let suggested
 function isSuggestion(p){
- if(p.brand)return false
+ if(p.brand||p.own)return false
  if(!suggested){
   suggested=new Set(['Espuma de limpeza suave','Creme noturno','Protetor solar FPS 50','Protetor sem fragrância FPS 50','Protetor FPS 50 nas áreas expostas'])
   const all=p=>suggest(p).flat().forEach(x=>suggested.add(x.name))
@@ -36,13 +36,15 @@ function isSuggestion(p){
  }
  return suggested.has(p.name)
 }
+// Etapa ainda sem o produto da pessoa: uma sugestão do app ou, com `own`, uma que ela mesma incluiu.
+const isExample=p=>!p.brand&&(!!p.own||isSuggestion(p))
 const slotOf=p=>p.step+'|'+(p.turn||'')
 function newProduct(s){const p={...s,id:crypto.randomUUID()};state.products.push(p);return p.id}
 const setDays=(p,days)=>{delete p.days;if(days)p.days=days}
 // Aplica um perfil novo à rotina. Troca as sugestões que mudaram e acrescenta só as etapas que o perfil
 // anterior não tinha, para não trazer de volta o que a pessoa tirou.
 function retune(next,before=state.profile||blank()){
- const old=suggest(before),want=suggest(next),made={},hair=[...new Set(state.plan.flat())].filter(id=>find(id)?.area==='Cabelo')
+ const old=suggest(before),want=suggest(next),made={},hair=[...new Set(state.plan.flat())].filter(washes)
  const newWash=!hasHair(before.area)||!same(before.washDays,next.washDays)
  state.profile=next
  // Mudar a lavagem de horário leva junto todos os produtos de cabelo.
@@ -55,7 +57,7 @@ function retune(next,before=state.profile||blank()){
    if(!p)continue
    slots.delete(slot)
    if(!isSuggestion(p)){
-    if(s&&p.area==='Cabelo'&&!p.turn&&newWash)setDays(p,s.days)
+    if(s&&washes(id)&&!p.turn&&newWash)setDays(p,s.days)
     out.push(id)
    }else if(s){
     // O produto sugerido muda de nome, mas continua o mesmo: as marcações do dia não se perdem.

@@ -77,11 +77,19 @@ python3 -c "import secrets,base64;print(base64.urlsafe_b64encode(secrets.token_b
 
 No iPhone, o aviso exige o app na tela de início. Na prévia do GitHub não há servidor, e `tools/previa.js` mostra um aviso de exemplo.
 
+## Rotina e tamanhos de tela
+
+Em **Incluir etapa**, no fim de cada período, a pessoa acrescenta um tipo de cuidado, um cuidado com nome livre ou um produto. Nada sai da rotina por causa disso. A etapa sem produto fica com `own` em `state.products`, e mudar o tipo de pele não a tira nem a troca. Fora dali, um produto da mesma etapa de um exemplo do app pergunta se entra no lugar dele ou junto. Um produto de cabelo aparece quando ela lava ou, com `free`, nos próprios dias.
+
+A partir de `47em` de largura (computador, tablet e celular deitado), a manhã e a noite aparecem lado a lado, e o menu vai para a lateral. A medida está em `style.css` e em `wide`, no `app.js`. As medidas são em `em` para valerem também com letra grande. Nenhuma palavra ou foto deve ser cortada de 280 a 1920 pixels.
+
 ## Busca por foto
 
 A pessoa fotografa um produto. O aparelho reduz a foto, tira os dados dela e a envia a `POST /api/photo`. `server/photos.py` lê o texto do rótulo com o [RapidOCR](https://github.com/RapidAI/RapidOCR), que roda no próprio servidor, e devolve cada linha com a posição. A foto não é gravada, registrada nem enviada a outro serviço.
 
 No aparelho, `public/lens.js` compara o texto com o catálogo. Palavras raras, como o nome da linha, pesam mais que "hidratante", e uma marca lida na foto afasta as outras. A pessoa escolhe entre os mais parecidos. O produto entra com a foto oficial, e o app pergunta se ela prefere a dela.
+
+Quem fotografa um pote de cima confunde o sensor do celular, e a foto chega deitada. O leitor sabe para que lado estão as letras: a resposta traz em `turn` quantos graus girar, e o app põe a foto em pé. Creamy e Ollie escrevem o próprio nome na vertical, por isso o giro só acontece quando a maior parte das letras concorda. Para o resto, há o botão Girar.
 
 O servidor lê uma foto por vez, em alguns segundos, e usa perto de 400 MB de memória. Há um limite diário por pessoa e no total.
 

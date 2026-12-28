@@ -1,5 +1,8 @@
 // Funções, datas e etapas usadas por todo o app. Cada botão tem data-act com o nome de uma ação em `acts`.
 const $=(s,e=document)=>e.querySelector(s),main=$('main'),modal=$('dialog'),acts={}
+// No iPhone, o teclado cobre o fim da janela aberta. A altura dele vira espaço para rolar até o último item.
+const viewport=globalThis.visualViewport
+if(viewport)viewport.onresize=()=>document.documentElement.style.setProperty('--keys',viewport.scale>1.05?'0px':Math.max(0,Math.round(innerHeight-viewport.height))+'px')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const names=['Manhã','Noite'],weekdays=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom']
 const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')

@@ -297,7 +297,7 @@ def read_photo(request: Request, user: dict | None = Depends(current_user), body
         raise HTTPException(503, "muitas fotos ao mesmo tempo")
     if found is None:
         raise HTTPException(422, "foto inválida")
-    return {"lines": found}
+    return found
 
 
 # ─── operação e páginas ───
