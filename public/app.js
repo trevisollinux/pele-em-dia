@@ -57,10 +57,11 @@ addEventListener('popstate',e=>{const next=e.state?.page||'home';if(next!==page)
 const wide=matchMedia('(min-width:47em)')
 wide.onchange=()=>draw()
 const leftText=i=>{const all=planOn(i,day).length,left=all-count(i);return !all?'Nada para agora.':!left?'Tudo feito.':left===all?plural(left,'cuidado','cuidados')+'.':left===1?'Falta 1.':`Faltam ${left}.`}
+// Tocar no produto abre a ficha dele. Tocar no círculo marca como feito.
 function turnPart(i){
  const list=planOn(i,day),hair=list.some(washes)
- return `<ul class="card list">${list.map(id=>{const p=find(id),ok=checked(i,id),verb=steps[stepOf(p)][2]
- return `<li><button class="row" role="checkbox" aria-checked="${ok}" data-act="tick" data-id="${id}" data-n="${i}" data-focus="${i+id}">${bottle(p)}<span class="text"><b>${verb||esc(displayName(p))}</b>${verb&&!p.own?`<small>${esc(displayName(p))}</small>`:''}${tagOf(p)}</span><span class="mark ${fresh===i+id?'fresh':''}">${ok?slice():''}</span></button></li>`}).join('')}
+ return `<ul class="card list">${list.map(id=>{const p=find(id),ok=checked(i,id),verb=steps[stepOf(p)][2],name=esc(displayName(p)),small=verb&&!p.own
+ return `<li class="care ${ok?'ticked':''}"><button class="row" aria-haspopup="dialog" data-act="item" data-id="${id}" data-focus="item${i+id}">${bottle(p)}<span class="text"><b>${verb||name}</b>${small?`<small>${name}</small>`:''}${tagOf(p)}</span></button><button class="tick" role="checkbox" aria-checked="${ok}" aria-label="${verb||name}${small?', '+name:''}" data-act="tick" data-id="${id}" data-n="${i}" data-focus="${i+id}"><span class="mark ${fresh===i+id?'fresh':''}">${ok?slice():''}</span></button></li>`}).join('')}
  <li><button class="more" data-act="include" data-n="${i}" data-focus="include${i}">${ic('plus',22)}Incluir etapa</button></li></ul>
  <div class="chips">${chip('Corpo','body',bodyOn(),{f:i},bodyOn()?'check':'plus')}${chip('Lavar o cabelo','wash',hair,{n:i},hair?'check':'plus')}</div>`
 }

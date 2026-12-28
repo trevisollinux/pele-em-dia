@@ -52,9 +52,9 @@ main>h2,.cols>div>h2{margin:24px 4px 10px}
 header.sub{max-width:none;padding-top:0;display:flex;align-items:center;gap:6px;margin:min(6vh,48px) 0 16px -10px}
 header.sub h1{font-size:min(2.4rem,8.5vw);max-width:none}
 .back{width:48px;height:48px;display:grid;place-items:center;border-radius:50%}
-.card{background:var(--card);border-radius:26px;padding:6px 18px;box-shadow:0 18px 30px -22px var(--shadow)}
+.card{--edge:18px;background:var(--card);border-radius:26px;padding:6px var(--edge);box-shadow:0 18px 30px -22px var(--shadow)}
 header+.card{margin-top:20px}.card+.card,.chips+.card,.pad+.card{margin-top:14px}
-.block{padding:18px}.block h2:not(:first-child){margin-top:24px}.block p{margin-top:8px}
+.block{padding:18px var(--edge)}.block h2:not(:first-child){margin-top:24px}.block p{margin-top:8px}
 .help{color:var(--soft);font-size:1rem;margin-top:10px}
 .pad{padding-inline:4px;color:var(--ink)}
 .list li+li{border-top:1px solid var(--line)}
@@ -93,10 +93,14 @@ header.ask h1{font-size:min(2.3rem,8.5vw);line-height:1.08;margin-top:4px;max-wi
 .text small{font-size:1rem;line-height:1.3;color:var(--soft);margin-top:2px}
 .row>svg{color:var(--soft)}
 .mark{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--ring)}
-[aria-checked=true] .mark{box-shadow:none}
+/* Na rotina, o produto abre a ficha e o círculo marca. A área do círculo vai até a borda do cartão. */
+.care{display:flex}
+.care .row{flex:1;width:auto;min-width:0}
+.tick{flex:none;display:grid;place-items:center;padding:0 var(--edge) 0 12px;margin-right:calc(-1*var(--edge))}
+.ticked .mark{box-shadow:none}
 .mark .slice{width:46px}
-[aria-checked=true] .text b{color:var(--soft);font-weight:500}
-[aria-checked=true] .bottle{opacity:.6}
+.ticked .text b{color:var(--soft);font-weight:500}
+.ticked .bottle{opacity:.6}
 .fresh .slice{animation:land .45s cubic-bezier(.2,.8,.3,1.2)}
 @keyframes land{from{transform:scale(1.7) rotate(-50deg);opacity:0}}
 .slice{display:block;aspect-ratio:1;border-radius:50%}
@@ -227,7 +231,7 @@ input[type=checkbox]{width:26px;height:26px;margin:0;flex:none;accent-color:var(
 #toast.show{opacity:1;visibility:visible}
 #toast button{min-height:44px;margin:-11px -10px -11px 0;padding:0 10px;font-weight:600;text-decoration:underline;text-underline-offset:4px;color:#dcebb5}
 /* Em `em`, a medida também vale para quem usa letra grande: a tela fica proporcionalmente mais estreita. */
-@media(max-width:22.4em){.row{gap:10px}.chip{padding:0 13px}.week7{grid-template-columns:repeat(4,1fr)}.bottle{width:46px}.more svg{width:46px}.text b{font-size:1.1rem}.mark{width:38px;height:38px}.mark .slice{width:42px}.card{padding-inline:14px}}
+@media(max-width:22.4em){.row{gap:10px}.chip{padding:0 13px}.week7{grid-template-columns:repeat(4,1fr)}.bottle{width:46px}.more svg{width:46px}.text b{font-size:1.1rem}.mark{width:38px;height:38px}.mark .slice{width:42px}.card{--edge:14px}}
 @media(max-width:18.5em){.bottle,.more svg{width:36px}.row,.more{gap:8px}}
 
 /* Computador e tablet: o menu fica ao lado, e as telas usam a largura. A medida é a mesma de `wide`, em app.js. */
@@ -259,7 +263,8 @@ dialog:has(#q){min-height:min(640px,86vh)}
 }
 @media(min-width:62em){.diary .cols{grid-template-columns:3fr 2fr}}
 @media(hover:hover){
-.row:hover .mark{background:var(--tint)}
+.tick:hover .mark{background:var(--tint)}
+.care .row:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .more:hover{text-decoration:underline;text-underline-offset:5px}
 .chip:not([aria-pressed=true]):hover,nav button:not([aria-current]):hover svg{background:var(--tint)}
 }
