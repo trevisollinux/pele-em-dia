@@ -133,6 +133,6 @@ As marcas sem loja legível usam `data/curated.json`. Quando os itens de lá tê
 
 ## Hospedagem
 
-O app fica em <https://pele.lombada.app/>. A cada push na `main`, o GitHub Actions testa e publica a imagem ARM64 em `ghcr.io/trevisollinux/pele-em-dia:<commit>`, e a troca de versão no servidor é manual. A prévia em <https://trevisollinux.github.io/pele-em-dia/previa/> mostra a versão da `main`, sem login e com dados separados. Com `?nova` no fim do endereço, ela apaga os dados da prévia no aparelho e abre como na primeira visita. `tools/preview.sh` a monta a partir de `public/`. O endereço antigo, <https://trevisollinux.github.io/pele-em-dia/>, só redireciona, com os arquivos de `moved/`.
+O app fica em <https://pele.unusual-apps.com/>. O endereço anterior, `pele.lombada.app`, continua no ar para as pessoas levarem o diário. A cada push na `main`, o GitHub Actions testa e publica a imagem ARM64 em `ghcr.io/trevisollinux/pele-em-dia:<commit>`, e a troca de versão no servidor é manual. A prévia em <https://trevisollinux.github.io/pele-em-dia/previa/> mostra a versão da `main`, sem login e com dados separados. Com `?nova` no fim do endereço, ela apaga os dados da prévia no aparelho e abre como na primeira visita. `tools/preview.sh` a monta a partir de `public/`. O endereço antigo, <https://trevisollinux.github.io/pele-em-dia/>, só redireciona, com os arquivos de `moved/`.
 
 Ao mudar de endereço, atualize as tags `og:url` e `og:image` em `public/index.html`.
