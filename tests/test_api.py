@@ -14,7 +14,7 @@ def visitor():
 
 
 def login(client, sub, consent=True, monkey=None):
-    monkey.setattr(server, "google_profile", lambda code, verifier: {"sub": sub, "email": f"{sub}@x.com", "given_name": sub})
+    monkey.setattr(server, "google_profile", lambda code, verifier, redirect_uri: {"sub": sub, "email": f"{sub}@x.com", "given_name": sub})
     step = client.get("/api/auth/google", params={"consent": consent})
     state = step.headers["location"].split("state=")[1].split("&")[0]
     return client.get("/api/auth/callback", params={"state": state, "code": "c"}).headers["location"]
@@ -96,3 +96,42 @@ def test_origem_cookie_e_cabecalhos(monkeypatch):
     assert client.get("/server/app.py").status_code == 404
     assert client.post("/api/logout").status_code == 204
     assert client.get("/api/me").json()["user"] is None
+
+
+def test_endereco_antigo(monkeypatch):
+    """Durante a mudança, cada endereço tem o seu login, e um não grava pelo outro."""
+    old = TestClient(server.app, base_url=server.OLD_URL, headers={"origin": server.OLD_URL}, follow_redirects=False)
+    new = visitor()
+    assert old.get("/api/me").json()["moved"] == URL and new.get("/api/me").json()["moved"] == ""
+    assert new.get("/api/me").json()["old"] == server.OLD_URL
+    for client, url in ((old, server.OLD_URL), (new, URL)):
+        seen = []
+        monkeypatch.setattr(server, "authorize_url", lambda params: seen.append(params["redirect_uri"]) or f"/?state={params['state']}")
+        monkeypatch.setattr(server, "google_profile", lambda code, verifier, redirect_uri: seen.append(redirect_uri) or {"sub": "gabi", "given_name": "gabi"})
+        state = client.get("/api/auth/google", params={"consent": True}).headers["location"].split("state=")[1]
+        assert client.get("/api/auth/callback", params={"state": state, "code": "c"}).headers["location"] == "/?conta=ok"
+        assert seen == [f"{url}/api/auth/callback"] * 2
+        assert client.get("/api/me").json()["user"]["name"] == "gabi"
+    assert new.post("/api/logout", headers={"origin": server.OLD_URL}).status_code == 403
+    assert old.post("/api/logout", headers={"origin": URL}).status_code == 403
+    # Um Host desconhecido não escolhe para onde o Google devolve a pessoa.
+    assert new.post("/api/logout", headers={"host": "outro.test", "origin": "https://outro.test"}).status_code == 403
+
+
+def test_pacote_da_mudanca(monkeypatch):
+    client = visitor()
+    monkeypatch.setattr(server.moves, "_boxes", {})
+    key = client.post("/api/move", content=b"cifrado").json()["id"]
+    assert client.post("/api/move/" + key, headers={"origin": "https://outro.test"}).status_code == 403
+    assert client.post("/api/move/" + key).content == b"cifrado"
+    assert client.post("/api/move/" + key).status_code == 404
+    late = client.post("/api/move", content=b"x").json()["id"]
+    now = server.moves.time.monotonic()
+    monkeypatch.setattr(server.moves.time, "monotonic", lambda: now + 11 * 60)
+    assert client.post("/api/move/" + late).status_code == 404
+    for _ in range(server.moves.LIMIT):
+        assert client.post("/api/move", content=b"x").status_code == 200
+    assert client.post("/api/move", content=b"x").status_code == 503
+    assert client.post("/api/move", content=b" " * (server.MAX_BODY + 1)).status_code == 413
+    monkeypatch.setattr(server, "OLD_URL", "")
+    assert client.post("/api/move", content=b"x").status_code == 404

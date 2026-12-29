@@ -2,6 +2,7 @@
 
     python3 tools/catalog.py fetch [Marca ...]   lê as lojas e grava data/stores.json
     python3 tools/catalog.py build               gera public/catalog.js
+    python3 tools/catalog.py details             lê descrição, composição e preço e grava data/details.json
     python3 tools/catalog.py photos              baixa as fotos das marcas de data/photos.json para data/fotos
 
 Uma marca com loja em SOURCES usa os produtos da loja. As demais usam data/curated.json.
@@ -28,6 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STORES, CURATED, OUTPUT = ROOT / "data/stores.json", ROOT / "data/curated.json", ROOT / "public/catalog.js"
+DETAILS, FACTS = ROOT / "data/details.json", ROOT / "public/facts.js"
 PERMITS, SKIP, PACKS = ROOT / "data/photos.json", ROOT / "data/photos_skip.json", ROOT / "data/fotos"
 AGENT = "catalog-reader/1.0"
 GROUPS = ["Brasil", "Coreia do Sul", "Outros países"]
@@ -319,6 +321,83 @@ def fetch(only):
     STORES.write_text("{\n" + ",\n".join(lines) + "\n}\n", "utf-8")
 
 
+def patient(url):
+    """Lê de novo quando a loja falha ou pede calma."""
+    for wait in (6, 20, 0):
+        try:
+            return read(url)
+        except urllib.error.HTTPError as error:
+            if not wait or error.code not in (429, 500, 502, 503, 504):
+                raise
+            time.sleep(max(wait, min(60, int(error.headers.get("Retry-After") or 0))))
+
+
+def flat(value):
+    text = " ".join(map(str, value)) if isinstance(value, list) else str(value or "")
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", text))).strip()
+
+
+# O que interessa da ficha da loja. O resto é propaganda, vídeo e dado interno.
+SPEC = re.compile(r"tipos? de (pele|cabelo)|componentes|varia[cç][oõ]es|composi[cç][aã]o|ingredientes|princ[ií]pios ativos|principais (ativos|benef)|textura|finalidade|partes do corpo|apresenta[cç][aã]o|necessidade|resist", re.I)
+
+
+def read_details(base, platform, brands):
+    """Uma ficha por produto: endereço, preço e o texto que diz para quem ele é e do que é feito."""
+    if platform == "vtex":
+        only = f"fq={','.join(f'B:{n}' for n in brands)}&" if brands else ""
+        for start in range(0, 2500, 50):
+            products = patient(f"{base}/api/catalog_system/pub/products/search?{only}_from={start}&_to={start + 49}")
+            for p in products:
+                offer = next((s["commertialOffer"] for i in p.get("items") or [] for s in i.get("sellers") or [] if s["commertialOffer"].get("Price")), {})
+                yield f"{base}/{p['linkText']}/p", p["productName"], offer.get("Price") or 0, flat(p.get("description")), {k: flat(p[k])[:3000] for k in p.get("allSpecifications") or [] if SPEC.search(k) and flat(p.get(k))}
+            if len(products) < 50:
+                return
+            time.sleep(1)
+    elif platform == "shopify":
+        for page in range(1, 21):
+            products = patient(f"{base}/products.json?limit=250&page={page}")["products"]
+            for p in products:
+                yield f"{base}/products/{p['handle']}", p["title"], float((p.get("variants") or [{}])[0].get("price") or 0), flat(p.get("body_html")), {"tags": flat(p.get("tags"))}
+            if len(products) < 250:
+                return
+            time.sleep(1)
+    else:
+        query = '{products(search:"",filter:{},pageSize:300){items{name url_key price_range{minimum_price{final_price{value}}} description{html} short_description{html}}}}'
+        request = urllib.request.Request(base + "/graphql", json.dumps({"query": query}).encode(), {"User-Agent": AGENT, "Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            for p in json.loads(response.read())["data"]["products"]["items"]:
+                yield f"{base}/{p['url_key']}", p["name"], p["price_range"]["minimum_price"]["final_price"]["value"] or 0, flat(p["short_description"]["html"]) + " " + flat(p["description"]["html"]), {}
+
+
+def details(only):
+    old = json.loads(DETAILS.read_text("utf-8")) if DETAILS.exists() else {}
+    hosts = {}
+    for brand, (region, platform, base, *brands) in SOURCES.items():
+        # As sugestões só usam o que se acha em lojas do Brasil.
+        if brand in only or not only and (platform != "shopify" or region == 0):
+            # As lojas da Shopify dividem o mesmo limite de acessos, então vão em fila.
+            hosts.setdefault("shopify" if platform == "shopify" else base, []).append((brand, platform, base, brands))
+
+    def visit(lane):
+        # Uma leitura por vez em cada loja, com pausa. Lojas diferentes vão ao mesmo tempo.
+        for brand, platform, base, brands in hosts[lane]:
+            time.sleep(8 if platform == "shopify" else 1)
+            try:
+                if not allowed(base, PLATFORMS[platform][1]):
+                    print(f"{brand}: robots.txt não permite, pulando", flush=True)
+                    continue
+                rows = {url: {"name": name, "price": price, "text": text[:4000], "spec": spec} for url, name, price, text, spec in read_details(base, platform, *brands or [()])}
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                print(f"{brand}: falhou ({error}), mantendo os dados anteriores", flush=True)
+                continue
+            old[brand] = rows
+            print(f"{brand}: {len(rows)} fichas", flush=True)
+
+    with ThreadPoolExecutor(8) as crew:
+        list(crew.map(visit, hosts))
+    DETAILS.write_text(json.dumps(old, ensure_ascii=False, indent=0), "utf-8")
+
+
 # Linhas de supermercado de marcas que, no resto, são de salão.
 POPULAR = {"Wella Professionals": re.compile(r"\b(pro ?series|pro series|koleston|kolestint|soft color)\b")}
 
@@ -397,7 +476,134 @@ def build():
         "// 0 limpeza, 1 sérum, 2 hidratação, 3 FPS, 4/5/6 corpo, 7 outros, 8 tônico, 9 olhos, a máscara,\n"
         "// b shampoo, c condicionador, d máscara capilar, e finalizador, f óleo capilar, g tratamento capilar.\n"
         f"const catalogGroups={encode(GROUPS)}\nconst brands=[\n{body}\n]\n", "utf-8")
+    if DETAILS.exists():
+        facts = facts_of(brands, named)
+        FACTS.write_text(
+            "// Gerado por tools/catalog.py. Não edite à mão. O que a loja informa de cada produto, na ordem de catalog.js:\n"
+            "// tipos de pele, uma barra e os fatos. As letras estão explicadas em advise.js.\n"
+            f"const factsRead={encode(time.strftime('%Y-%m'))}\nconst facts={encode(facts)}\n", "utf-8")
+        print(sum(1 for rows in facts.values() for row in rows if row), "produtos com fatos")
     print(sum(len(rows) for g in brands for rows in g.values()), "produtos de", sum(map(len, brands)), "marcas")
+
+
+# O que a loja publica vira letras curtas, e o app monta com elas os prós e contras. A lista está em public/advise.js.
+# As etiquetas da drogaria (Componentes, Variações, Tipos de Pele) erram muito: em dezembro de 2026, só 27% das de
+# "Sem Perfume" batiam com a descrição. Por isso um pró sai do nome, da descrição ou da composição, nunca só da etiqueta.
+LABELS = re.compile(r"componentes|varia|finalidade|tipos de (pele|cabelo)|partes do corpo|apresenta", re.I)
+# "Aplique na pele seca" e "não deixa a pele oleosa" não dizem para quem o produto é.
+NOT_FOR_WHOM = re.compile(r"((deix|torn|fic|mant)\w*|sobre|na|com|sensacao de|aspecto de) (a |uma |sua |toda )*peles?( [\w-]+,?){0,5}")
+SCENTED = re.compile(r"(com|possui|contem|tem|leve|suave|deliciosa) (uma |a )?(\w+ )?(fragranc|perfume)|fragrancia (\w+ )?(suave|refrescante|floral|fresca|delicad|citric|frut|marcante|unica|envolvente)|perfumad")
+SKINS = [("x", r"extra ?sec|extrassec|muito sec"), ("d", r"\bsecas?\b|ressecad"), ("m", r"\bmistas?\b"), ("o", r"\boleosas?\b"), ("e", r"sensive|sensibiliz|delicad|alergic|reativ|intoleran"), ("n", r"\bnormal|\bnormais"), ("a", r"acneic")]
+CLAIMS = [
+    ("C", r"nao.comedog|non.?comedog"), ("O", r"oil.?free|(livre de|sem) oleos?\b"),
+    ("M", r"toque seco|\bmatte\b|matific|efeito mate\b|control\w* (d[aeo] |a |o )?(brilho|oleosidade)|oil control|anti.?(brilho|oleosidade)|seborreg"),
+    ("L", r"ultra.?leve|textura (\w+ ){0,3}(leve|fluida|aquosa)|\bfluido\b|gel.?creme"),
+    ("R", r"textura (\w+ ){0,3}(rica|densa|encorpada|untuosa|espessa)|\bbalsamo\b|\bbaume\b|manteiga corporal"),
+    ("g", r"glicerin|glycerin\b|\bglicerol\b"), ("h", r"hialuron|hyaluron"), ("c", r"ceramid"), ("k", r"karite|shea butter|butyrospermum"), ("b", r"panth?en|vitamina b5"),
+    ("i", r"niacinamid"), ("u", r"\bureia|\burea\b"), ("z", r"centella|bisabolol|alantoin|allantoin|madecass|agua termal|\baveia"),
+    ("w", r"(?<!nao )resistente a agua|water resist"), ("H", r"hipoalerg"), ("v", r"(sem|livre de|zero|0%) (\w+,? (e )?){0,3}sulfato|sulfate.free"),
+    ("q", r"querat|kerat"), ("y", r"oleo de (argan|coco|abacate|macadam|rosa|girassol|semente)|argan"),
+]
+STRONG = re.compile(r"acido (salicilico|glicolico|mandelico|latico|azelaico)|retinol|\bretinal\b|retinoi|adapalen|(salicylic|glycolic|mandelic) acid")
+NO_SCENT = re.compile(
+    r"\b(?<!com e )(sem|livre de|isent[oa] de|zero|nao (contem|tem|possui)|0%)( qualquer| nenhum\w*| adicao de| presenca de)? ((\w+ )?\w+(,| e| ou)( nem| sem| de)? ){0,6}(perfume|fragrancias?)\b(?! (artificia|sintetic))"
+    r"|fragrance.?free|unscented|sem cheiro")
+
+
+def ingredients(spec, text):
+    """A composição inteira, quando a loja publica. Frases com dois ou três destaques não contam."""
+    found = [plain(v) for k, v in spec.items() if re.search(r"composi|ingredientes|princ[ií]pios", k, re.I)]
+    found += [m[1] for m in re.finditer(r"(?:composicao|ingredientes)\b[^:]{0,30}:?(.{80,2500})", text)]
+    best = max(found, key=lambda t: t[:2500].count(","), default="")
+    parts = [p.strip(" .*") for p in re.split(r"[,;•]", best)]
+    return parts if len(parts) >= 9 and sum(len(p) < 60 for p in parts) > len(parts) * 0.8 else []
+
+
+def skins_in(text):
+    """Tipos de pele citados junto da palavra pele."""
+    said = " ".join(re.findall(r"peles? (?:[\w-]+,? ){0,6}[\w-]+|todos os tipos", NOT_FOR_WHOM.sub(" ", text)))
+    return {k for k, p in SKINS if re.search(p, said)}, "todos os tipos" in said
+
+
+def read_facts(row):
+    """(tipos de pele, fatos, preço por 100 ml ou g, partes do corpo citadas) de uma ficha."""
+    spec, name = row["spec"], plain(row["name"])
+    labels = plain(" ".join(v for k, v in spec.items() if LABELS.match(k)))
+    story = plain(f"{row['name']}. {row['text']}")
+    text, parts = story + " " + plain(" ".join(v for k, v in spec.items() if not LABELS.match(k))), ingredients(spec, plain(row["text"]))
+    # O nome vale mais. Depois vem o que a etiqueta e a descrição dizem juntas, a descrição e, por último, a etiqueta.
+    label = plain(" ".join(v for k, v in spec.items() if re.search(r"tipos? de pele", k, re.I)))
+    own = any(re.match(r"tipo de pele", k, re.I) for k in spec)
+    tagged, everyone = {k for k, p in SKINS if re.search(p, label)}, "todos" in label
+    named_skins = {k for k, p in SKINS if re.search(p, name)}
+    told, all_told = skins_in(story)
+    skins = named_skins or (tagged if own else tagged & told) or (told if len(told) < 4 else set())
+    order = "".join(k for k, _ in SKINS if k in skins)
+    if not named_skins and (all_told or everyone or len(order) > 4):
+        # "Todos os tipos" com uma lista longa não diz nada além de "todos".
+        order = "*" + (order if len(order) < 3 else "")
+    elif not order and tagged and not told:
+        order = "?" + "".join(k for k, _ in SKINS if k in tagged)
+    facts = "".join(k for k, p in CLAIMS if re.search(p, text))
+    scented = any(re.search(r"parfum|fragranc|perfume|^aroma", p) and not re.search(r"\b(sem|livre|free)\b", p) for p in parts)
+    if scented or not NO_SCENT.search(text) and SCENTED.search(story):
+        facts += "F"
+    elif parts or NO_SCENT.search(text):
+        facts += "f"
+    if any(re.fullmatch(r"(sd )?(alcohol|alcool)( denat\w*\.?| etilico| desnaturado| \d+.*)?|ethanol|etanol", p) for p in parts):
+        facts += "A"
+    if any(re.search(r"laur\w+ (ether )?sul(f|ph)ate|sulfato de sodio (de )?laur|laur\w+ (eter )?sulfato", p) for p in parts):
+        facts += "s"
+    # Para deixar de fora, a etiqueta basta.
+    if STRONG.search(re.sub(r"(composicao|ingredientes)\b.*", "", story) + " " + plain(spec.get("Componentes", ""))):
+        facts += "S"
+    if re.search(r"\b(com cor|tonaliz\w+|colorid\w)\b", name + " " + labels):
+        facts += "T"
+    if parts:
+        facts += "I"
+    size = re.search(r"(\d+(?:[.,]\d+)?) ?(ml|gr?|kg|l)\b", name)
+    amount = float(size[1].replace(",", ".")) * (1000 if size[2] in ("l", "kg") else 1) if size else 0
+    face, body = re.search(r"facial|rosto|\bface\b", story), re.search(r"corporal|\bcorpo\b|banho", story)
+    where = "face" if face and not body else "body" if body and not face else ""
+    return order, facts, row["price"] / amount * 100 if amount >= 5 and row["price"] else 0, where
+
+
+def facts_of(brands, named):
+    """Os fatos de cada produto, na mesma ordem de public/catalog.js. Vazio quando a loja não vende mais ou não informa."""
+    details, found, prices = json.loads(DETAILS.read_text("utf-8")), {}, {}
+    for brand, items in ((b, rows) for group in brands for b, rows in group.items()):
+        rows, by_name, twins = details.get(brand, {}), {}, {}
+        repeated = len(SOURCES.get(brand, ())) > 3
+        for url, row in rows.items():
+            # Sem preço, a loja não tem o produto.
+            if not row["price"]:
+                continue
+            name = named[brand].get(url) if brand in named else tidy(row["name"], brand)
+            if not name or is_bundle(row["name"]) or re.search(r"\bkit\b", plain(row["name"])):
+                continue
+            by_name.setdefault(name, row)
+            if repeated and (kind := classify(f"{row['name']} capilar" if brand in HAIR_BRANDS else row["name"], "")):
+                twins.setdefault(same_product(brand, kind[0], name), row)
+        found[brand] = []
+        for step, _, name in items:
+            row = by_name.get(name) or (twins.get(same_product(brand, step, name)) if repeated else None)
+            entry = read_facts(row) if row else None
+            # O nome não disse a parte do corpo, e a descrição mostra que é outra.
+            if entry and entry[3] == ("face" if step in (4, 5, 6) else "body" if step < 11 else "-"):
+                entry = None
+            found[brand].append(entry)
+            if entry and entry[2]:
+                prices.setdefault(step, []).append(entry[2])
+    limits = {step: (sorted(p)[len(p) // 4], sorted(p)[len(p) * 3 // 4]) for step, p in prices.items() if len(p) >= 12}
+
+    def write(step, entry):
+        if not entry:
+            return ""
+        low, high = limits.get(step, (0, 0))
+        band = "" if not entry[2] or not high else "1" if entry[2] <= low else "3" if entry[2] >= high else "2"
+        return f"{entry[0]}|{entry[1]}{band}"
+
+    return {brand: [write(items[n][0], entry) for n, entry in enumerate(found[brand])] for group in brands for brand, items in group.items() if any(found[brand])}
 
 
 def small(url):
@@ -485,6 +691,8 @@ if __name__ == "__main__":
     command, args = (sys.argv[1] if len(sys.argv) > 1 else ""), sys.argv[2:]
     if command == "fetch":
         fetch(args)
+    elif command == "details":
+        details(args)
     elif command == "build":
         build()
     elif command == "photos":

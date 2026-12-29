@@ -16,7 +16,7 @@ import uvicorn  # noqa: E402
 from server import app as server, reminders  # noqa: E402
 
 server.authorize_url = lambda params: f"/__google?state={params['state']}"
-server.google_profile = lambda code, verifier: {"sub": f"fake-{code}", "email": f"{code}@example.com", "given_name": code.title()}
+server.google_profile = lambda code, verifier, redirect_uri: {"sub": f"fake-{code}", "email": f"{code}@example.com", "given_name": code.title()}
 
 
 @server.app.get("/__google")

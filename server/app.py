@@ -9,11 +9,11 @@ import threading
 from contextlib import asynccontextmanager
 from html import escape
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import httpx
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from psycopg import DataError
 from psycopg.types.json import Jsonb
@@ -21,11 +21,14 @@ from psycopg_pool import ConnectionPool
 from pydantic import ValidationError
 from starlette.middleware.sessions import SessionMiddleware
 
-from server import photos, reminders
+from server import moves, photos, reminders
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "public"
 PUBLIC_URL = os.environ["PUBLIC_URL"].rstrip("/")
+# Endereço anterior, que continua no ar enquanto as pessoas mudam para o PUBLIC_URL.
+OLD_URL = os.getenv("OLD_URL", "").rstrip("/")
+ADDRESSES = {urlsplit(url).netloc: url for url in (OLD_URL, PUBLIC_URL) if url}
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
 CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "").strip()
@@ -61,10 +64,15 @@ async def lifespan(_app):
 app = FastAPI(title="Pele em Dia", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
+def address(request: Request) -> str:
+    """O endereço por onde a pessoa entrou. Só valem os configurados: outro Host cai no principal."""
+    return ADDRESSES.get(request.headers.get("host", "").lower(), PUBLIC_URL)
+
+
 @app.middleware("http")
 async def protect(request: Request, call_next):
-    # lombada.app conta como "mesmo site" para o SameSite, então a origem é conferida aqui.
-    if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("origin") != PUBLIC_URL:
+    # Outros subdomínios contam como "mesmo site" para o SameSite, então a origem é conferida aqui.
+    if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("origin") != address(request):
         return JSONResponse({"detail": "origem inválida"}, 403)
     response = await call_next(request)
     response.headers["Content-Security-Policy"] = CSP
@@ -82,7 +90,7 @@ async def protect(request: Request, call_next):
 app.add_middleware(
     SessionMiddleware,
     secret_key=os.environ["SECRET_KEY"],
-    # O prefixo __Host- impede que outro subdomínio de lombada.app defina este cookie.
+    # O prefixo __Host- impede que outro subdomínio defina este cookie.
     session_cookie="__Host-pele" if HTTPS else "pele",
     max_age=90 * 24 * 3600,
     same_site="lax",
@@ -119,14 +127,14 @@ def authorize_url(params: dict) -> str:
     return "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode(params)
 
 
-def google_profile(code: str, verifier: str) -> dict:
+def google_profile(code: str, verifier: str, redirect_uri: str) -> dict:
     with httpx.Client(timeout=12) as client:
         token = client.post("https://oauth2.googleapis.com/token", data={
             "code": code,
             "code_verifier": verifier,
             "client_id": GOOGLE_CLIENT_ID,
             "client_secret": GOOGLE_CLIENT_SECRET,
-            "redirect_uri": f"{PUBLIC_URL}/api/auth/callback",
+            "redirect_uri": redirect_uri,
             "grant_type": "authorization_code",
         }).raise_for_status().json()
         return client.get(
@@ -135,13 +143,19 @@ def google_profile(code: str, verifier: str) -> dict:
         ).raise_for_status().json()
 
 
+def return_to(request: Request) -> str:
+    # O Google exige o mesmo retorno nas duas etapas, e cada endereço tem o seu cadastrado.
+    return f"{address(request)}/api/auth/callback"
+
+
 def back(result: str) -> RedirectResponse:
     return RedirectResponse(f"/?conta={result}", 303)
 
 
 @app.get("/api/me")
-def me(user: dict | None = Depends(current_user)):
-    return {"user": user, "login": bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET), "amazon": AMAZON_TAG, "push": reminders.PUBLIC_KEY, "photo": True}
+def me(request: Request, user: dict | None = Depends(current_user)):
+    moved = address(request) != PUBLIC_URL
+    return {"moved": PUBLIC_URL if moved else "", "old": "" if moved else OLD_URL, "user": user, "login": bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET), "amazon": AMAZON_TAG, "push": reminders.PUBLIC_KEY, "photo": True}
 
 
 @app.get("/api/auth/google")
@@ -153,7 +167,7 @@ def login(request: Request, consent: bool = False):
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     return RedirectResponse(authorize_url({
         "client_id": GOOGLE_CLIENT_ID,
-        "redirect_uri": f"{PUBLIC_URL}/api/auth/callback",
+        "redirect_uri": return_to(request),
         "response_type": "code",
         "scope": "openid email profile",
         "state": state,
@@ -171,7 +185,7 @@ def callback(request: Request, code: str = "", state: str = "", error: str = "")
     if error or not code or not pending or not secrets.compare_digest(state.encode(), pending["state"].encode()):
         return back("erro")
     try:
-        profile = google_profile(code, pending["verifier"])
+        profile = google_profile(code, pending["verifier"], return_to(request))
         sub = profile["sub"]
     except (httpx.HTTPError, KeyError, ValueError) as exc:
         log.warning("login google falhou: %s", type(exc).__name__)
@@ -279,6 +293,25 @@ def delete_reminder(body: bytes = Depends(limited_body)):
         raise HTTPException(422, "lembrete inválido")
     with pool.connection() as conn:
         reminders.remove(conn, str(endpoint).replace("\0", ""))
+
+
+# ─── mudança de endereço ───
+@app.post("/api/move")
+def leave_move(body: bytes = Depends(limited_body)):
+    """Guarda por alguns minutos o diário cifrado de quem está mudando de endereço. A chave não vem junto."""
+    if not OLD_URL:
+        raise HTTPException(404, "sem mudança em andamento")
+    if not (key := moves.leave(body)):
+        raise HTTPException(503, "muitas mudanças ao mesmo tempo")
+    return {"id": key}
+
+
+@app.post("/api/move/{key}")
+def take_move(key: str):
+    """Entrega o pacote uma única vez."""
+    if (body := moves.take(key)) is None:
+        raise HTTPException(404, "pacote não encontrado")
+    return Response(body, media_type="application/octet-stream")
 
 
 # ─── foto ───

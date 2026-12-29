@@ -72,7 +72,7 @@ function skinCard(area,title){
  const info=skinInfo[area],p=state.profile,v=p?.[info.key],[about,tips,page]=info.types[v]||[]
  return `<section class="card block"><h2>${title}</h2><div class="chips">${(area==='Corpo'?bodyPick:skinPick).map((t,n)=>chip(t,'skinSet',v===n,{f:info.key,n})).join('')}</div>
  <button class="quiet" data-act="skinTest" data-f="${info.key}">${v===5?'Responder de novo':'Não sei dizer'}</button>
- ${about?`<p>${about}${p[info.sensitive]&&v!==4?' Há também sinais de sensibilidade.':''}</p><ul class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ul><p class="help">Dicas gerais da <a href="${aad+page}" target="_blank" rel="noopener">Academia Americana de Dermatologia</a>, em inglês. Não substituem uma consulta.</p>`:''}</section>`
+ ${about?`<p>${about}${p[info.sensitive]&&v!==4?' Há também sinais de sensibilidade.':''}</p><ul class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ul><p class="help">Dicas gerais da <a href="${aad+page}" target="_blank" rel="noopener">Academia Americana de Dermatologia</a>, em inglês. Não substituem uma consulta.</p>${adviceCard(area)}`:''}</section>`
 }
 function skinPage(){
  const p=state.profile

@@ -1,5 +1,6 @@
 import pytest
 
+from tools import catalog
 from tools.catalog import classify, from_store, is_bundle, small, tidy
 
 CASES = [
@@ -59,3 +60,27 @@ def test_deixa_fora_o_que_a_loja_mistura():
     assert from_store("Wella Professionals", [row("Shampoo Pro Series Hidratação Wella 500ml")]) == []
     assert classify("Cronograma Capilar Completo Máscara Divine", "") is None
     assert tidy("Sabonete Odor de Rosas Phebo 90g c/3", "Phebo") == "Sabonete Odor de Rosas"
+
+
+def test_fatos_saem_da_descricao_e_nao_da_etiqueta():
+    def facts(name, text, **spec):
+        skins, has, _, where = catalog.read_facts({"name": name, "text": text, "price": 50, "spec": spec})
+        return skins, has, where
+
+    # A etiqueta diz oleosa, e a descrição diz seca e sensível: vale a descrição.
+    skins, has, where = facts("Óleo de Banho Calm 400ml", "Para quem tem pele seca, sensível ou com coceira depois do banho.", **{"Tipos de Pele": "Para Pele Oleosa", "Variações": "Sem Perfume Toque Seco"})
+    assert skins == "de" and where == "body" and not set("fFM") & set(has)
+    # Só a etiqueta: fica marcado como não confirmado.
+    assert facts("Gel 100g", "Limpa o rosto.", **{"Tipos de Pele": "Para Pele Oleosa"})[0] == "?o"
+    # Modo de usar e "não deixa a pele oleosa" não dizem para quem é.
+    assert facts("Creme 50g", "Aplique sobre a pele limpa e seca. Não deixa a pele oleosa.")[0] == ""
+    for text, letter in (
+        ("Fórmula sem parabenos, corantes e fragrância.", "f"), ("Livre de fragrância.", "f"), ("Não possui filtros químicos e nem perfume.", "f"),
+        ("As versões com e sem perfume.", ""), ("Sem sulfato fragrância suave.", "F"), ("Livre de fragrâncias artificiais.", ""), ("Possui fragrância refrescante.", "F"),
+    ):
+        assert "".join(set(facts("Loção 200ml", text)[1]) & set("fF")) == letter, text
+    # Com a composição inteira, o perfume e o álcool aparecem nela. Álcool graxo não conta.
+    listed = "Aqua, Glycerin, Cetyl Alcohol, Dimethicone, Niacinamide, Panthenol, Carbomer, Phenoxyethanol, Tocopherol, Xanthan Gum"
+    assert set("fgibI") <= set(facts("Loção 200ml", "", **{"Composição": listed})[1])
+    has = facts("Loção 200ml", "", **{"Composição": listed + ", Alcohol Denat., Parfum"})[1]
+    assert "A" in has and "F" in has and "f" not in has

@@ -1,7 +1,7 @@
 // Conta Google e sincronização. Sem a API (por exemplo, no GitHub Pages), tudo continua só no navegador.
 // `link` guarda a última cópia combinada com o servidor. Comparando com ela, dá para saber o que mudou em cada lado.
 const linkKey='peleemdia.conta.v1'
-let account={api:false,login:false,user:null,status:'',amazon:'',push:'',photo:false},link=null,syncing=false,again=false,syncTimer
+let account={api:false,login:false,user:null,status:'',amazon:'',push:'',photo:false,moved:'',old:''},link=null,syncing=false,again=false,syncTimer
 try{link=JSON.parse(localStorage.getItem(linkKey))}catch{}
 const clone=v=>JSON.parse(JSON.stringify(v))
 function same(a,b){
@@ -144,7 +144,9 @@ async function connect(){
  const res=await fetch('api/me')
  if(!res.ok)return
  const me=await res.json()
- Object.assign(account,{api:true,login:me.login,user:me.user,amazon:me.amazon,push:me.push||'',photo:!!me.photo})
+ Object.assign(account,{api:true,login:me.login,user:me.user,amazon:me.amazon,push:me.push||'',photo:!!me.photo,moved:me.moved||'',old:me.old||''})
+  // Quem chega ao endereço antigo sem nada guardado vai direto para o novo.
+  if(account.moved&&untouched())return location.replace(account.moved+'/')
   if(page!=='diary'&&!modal.open)draw()
  }catch{return}
  navigator.serviceWorker?.register('sw.js').catch(()=>{})
@@ -158,7 +160,8 @@ draw()
 {
  const result=new URLSearchParams(location.search).get('conta')
  if(result)history.replaceState(null,'',location.pathname)
- connect().then(()=>{
+ connect().then(async()=>{
+ if(packed)await receiveMove()
  if(arriving){arriving=false;if(isNew())draw(true)}
  if(result==='ok'&&account.user)toast('Pronto! Seu diário está salvo na sua conta.')
  if(result==='erro')toast('Não foi possível entrar com o Google. Tente de novo.')

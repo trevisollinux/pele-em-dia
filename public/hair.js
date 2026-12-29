@@ -67,10 +67,10 @@ function hairPage(){
  ${p.scalp===3?'<p class="help">Caspa ou coceira que não passam em algumas semanas pedem um dermatologista.</p>':''}</section>
  <section class="card block"><h2>Em que dias você lava?</h2><div class="week7">${weekdays.map((w,n)=>chip(w,'hairSet',p.washDays.includes(n),{f:'washDays',n})).join('')}</div>
  ${p.washDays.length?`<div class="chips">${names.map((w,n)=>chip(w,'hairSet',p.washAt===n,{f:'washAt',n})).join('')}</div>`:'<p class="help">Sem dia fixo? Toque em “Lavar o cabelo” na rotina quando for lavar.</p>'}</section>
- ${next?`<section class="card block"><h2>Cronograma capilar</h2><p><b>${relativeDay(next)}: ${turnName(code).toLowerCase()}.</b> ${t?t.gives+'. '+t.when:'Só shampoo, condicionador e finalizador.'}</p>
+ ${next?`<section class="card block"><h2>Cronograma capilar</h2><p><b>${relativeDay(next)}: ${turnName(code).toLowerCase()}.</b> ${t?t.gives+'. '+t.when:'Só shampoo, condicionador e finalizador.'}</p>${t?adviceTurn(code):''}
  <div class="cycle">${[0,1,2,3].map(w=>{const from=shift(start,w*7);return `<div><span>${w?dayMonth(from)+' a '+dayMonth(shift(from,6)):'Esta semana'}</span><ul>${p.washDays.map(n=>{const d=shift(from,n);return `<li class="${d<today()?'past':''}"><small>${weekdays[n]}</small>${turnChip(treatmentOn(d))}</li>`}).join('')}</ul></div>`}).join('')}</div>
- <dl class="legend">${Object.entries(treatments).map(([k,t])=>`<div><dt>${turnChip(k)}${t.name}</dt><dd>${t.gives}. ${t.when}</dd></div>`).join('')}</dl>
- <p class="help">A reconstrução tem intervalo de pelo menos 14 dias, porque <a href="https://elle.com.br/beleza/cronograma-capilar" target="_blank" rel="noopener">proteína em excesso deixa o fio rígido e fácil de quebrar</a>. Queda, coceira ou descamação que não passam pedem um dermatologista.</p></section>`:''}`
+ <dl class="legend">${Object.entries(treatments).map(([k,t])=>`<div><dt>${turnChip(k)}${t.name}</dt><dd>${t.gives}. ${t.when} <button class="quiet" data-act="adviceStep" data-n="13" data-f="${k}" aria-label="Ver máscaras de ${t.name.toLowerCase()}">Ver máscaras</button></dd></div>`).join('')}</dl>
+ <p class="help">A reconstrução tem intervalo de pelo menos 14 dias, porque <a href="https://elle.com.br/beleza/cronograma-capilar" target="_blank" rel="noopener">proteína em excesso deixa o fio rígido e fácil de quebrar</a>. Queda, coceira ou descamação que não passam pedem um dermatologista.</p></section>`:''}${on?`<section class="card block">${adviceCard('Cabelo')}</section>`:''}`
 }
 acts.hairSet=({f,n})=>{
  const p={...blank(),...state.profile},next={...p,area:withPlace(state.profile?.area,2)}

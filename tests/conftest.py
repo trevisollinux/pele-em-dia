@@ -3,6 +3,7 @@ import os
 import pytest
 
 os.environ.setdefault("PUBLIC_URL", "https://pele.test")
+os.environ.setdefault("OLD_URL", "https://antigo.test")
 os.environ.setdefault("SECRET_KEY", "teste")
 os.environ.update(GOOGLE_CLIENT_ID="id", GOOGLE_CLIENT_SECRET="segredo")
 

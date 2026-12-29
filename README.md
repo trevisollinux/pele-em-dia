@@ -23,6 +23,8 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | `app.js` | Dados do diário e as telas Rotina, Produtos, Diário e Perfil |
 | `start.js` | Primeira visita: a tela que monta a rotina e o resumo do que foi montado |
 | `suggest.js` | Rotina sugerida a partir do perfil |
+| `advise.js` | Sugestões de produtos, com prós e contras |
+| `facts.js` | O que as lojas informam de cada produto, gerado por `tools/catalog.py` |
 | `skin.js`, `hair.js` | Tipo de pele, dicas, cabelo e cronograma capilar |
 | `care.js` | Ficha do produto, dias de uso, validade e cuidados do dia |
 | `catalog.js` | Catálogo gerado por `tools/catalog.py` |
@@ -32,6 +34,7 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | `arte/produtos/` | Lugar das fotos oficiais das marcas. No repositório, só uma lista vazia |
 | `goals.js` | Dias seguidos, metas e compartilhamento |
 | `remind.js` | Lembretes por notificação, instruções do iPhone e agenda como alternativa |
+| `move.js` | Leva o diário do endereço antigo para o novo |
 | `account.js` | Login, sincronização, exclusão da conta e link da Amazon |
 | `sw.js`, `app.webmanifest` | Instalação no celular e uso sem internet |
 | `compartilhar.jpg` | Prévia do link em redes sociais e mensagens |
@@ -59,6 +62,7 @@ DATABASE_URL=postgresql://... python -m tests.dev_server
 | --- | --- |
 | `DATABASE_URL`, `SECRET_KEY`, `PUBLIC_URL` | Obrigatórias |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Login. O retorno autorizado é `PUBLIC_URL/api/auth/callback` |
+| `OLD_URL` | Endereço antigo, enquanto as pessoas mudam para `PUBLIC_URL`. O login vale nos dois |
 | `CONTACT_EMAIL` | Contato na política de privacidade |
 | `AMAZON_TAG` | Código de afiliado. Sem ele, o link da Amazon não aparece |
 | `VAPID_PRIVATE_KEY` | Chave dos lembretes. Sem ela, o app oferece só a agenda do celular |
@@ -87,6 +91,19 @@ Em **Incluir etapa**, no fim de cada período, a pessoa acrescenta um tipo de cu
 
 A partir de `47em` de largura (computador, tablet e celular deitado), a manhã e a noite aparecem lado a lado, e o menu vai para a lateral. A medida está em `style.css` e em `wide`, no `app.js`. As medidas são em `em` para valerem também com letra grande. Nenhuma palavra ou foto deve ser cortada de 280 a 1920 pixels.
 
+## Sugestões de produtos
+
+`public/advise.js` escolhe até três produtos para cada etapa, um por marca, conforme o tipo de pele, o cabelo e o tratamento do cronograma. Cada um aparece com prós e contras para aquela pele. Eles ficam na **Rotina**, enquanto ela tiver exemplos, na ficha de cada exemplo, em **Minha pele** e em **Meu cabelo**.
+
+Os fatos vêm da página de cada produto. `python3 tools/catalog.py details` lê a descrição, a composição e o preço nas lojas do Brasil e grava `data/details.json`, fora do Git. O comando `build` transforma isso em letras curtas em `public/facts.js`, na mesma ordem de `catalog.js`, e `judge`, em `advise.js`, monta as frases e a nota.
+
+- Um pró só sai do nome, da descrição ou da composição. As etiquetas da drogaria erram muito: em dezembro de 2026, só 27% das de “Sem Perfume” batiam com a descrição.
+- O que não aparece na página vira contra: “Não confirmamos se tem perfume”. O app nunca presume.
+- “Um dos mais baratos” e “um dos mais caros” comparam o preço por ml ou grama com o dos outros da mesma etapa, no dia da leitura.
+- Quando a loja não vende mais o produto ou não deixa ler a página, ele não é sugerido.
+
+Ficam de fora ácidos, retinoides, clareadores e antiacne, que pedem orientação, além de protetores com cor, tamanhos de viagem, produtos infantis e marcas lidas só em lojas de outros países. Protetor só entra com FPS 50 ou mais. Quem tem pele sensível não recebe produto com perfume. A ordem não depende de comissão. Ao mudar as regras ou o catálogo, rode os testes e leia as listas.
+
 ## Busca por foto
 
 A pessoa fotografa um produto. O aparelho reduz a foto, tira os dados dela e a envia a `POST /api/photo`. `server/photos.py` lê o texto do rótulo com o [RapidOCR](https://github.com/RapidAI/RapidOCR), que roda no próprio servidor, e devolve cada linha com a posição. A foto não é gravada, registrada nem enviada a outro serviço.
@@ -103,7 +120,8 @@ O servidor lê uma foto por vez, em alguns segundos, e usa perto de 400 MB de me
 
 ```sh
 python3 tools/catalog.py fetch   # lê as lojas de SOURCES e grava data/stores.json, fora do Git
-python3 tools/catalog.py build   # gera public/catalog.js
+python3 tools/catalog.py details # lê descrição, composição e preço e grava data/details.json, fora do Git
+python3 tools/catalog.py build   # gera public/catalog.js e public/facts.js
 python3 tools/catalog.py photos  # baixa as fotos das marcas de data/photos.json para data/fotos
 ```
 
@@ -111,7 +129,7 @@ A foto de um produto pertence à marca. Só entram as das marcas listadas em `da
 
 As marcas vêm da loja oficial ou, quando ela não permite leitura automática, de uma farmácia ou loja de salão com catálogo aberto. Farmácias repetem o mesmo produto com nomes diferentes: `same_product` junta os repetidos pela linha e pelo formato. O comando `photos` precisa do Pillow para reduzir as fotos grandes. O catálogo é de marcas selecionadas e deixa de fora as populares, como as de supermercado.
 
-As marcas sem loja legível usam `data/curated.json`. Quando os itens de lá têm `url`, o nome vem do arquivo e a foto, da página da loja, como na Principia, que chama seus produtos por códigos. As ilustrações são representativas. O questionário apresenta uma estimativa sem valor diagnóstico, e as sugestões não avaliam fórmulas ou interações entre produtos.
+As marcas sem loja legível usam `data/curated.json`. Quando os itens de lá têm `url`, o nome vem do arquivo e a foto, da página da loja, como na Principia, que chama seus produtos por códigos. As ilustrações são representativas. O questionário apresenta uma estimativa sem valor diagnóstico, e as sugestões não avaliam interações entre produtos.
 
 ## Hospedagem
 

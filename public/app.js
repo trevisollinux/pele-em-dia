@@ -75,10 +75,10 @@ function turnPart(i){
 function home(){
  const now=day===today(),both=wide.matches,at=both?turnNow():shown
  return `<header><p class="brand">Pele em Dia</p><h1>${showDate(day,{weekday:'long'}).replace('-feira','')}, ${dateObj(day).getDate()}</h1>${both?'':`<p>${leftText(shown)}</p>`}</header>
- ${now?'':`<div class="chips lead"><button class="chip" data-act="day" data-d="${today()}">${ic('left',18)}Voltar para hoje</button></div>`}
+ ${movedCard()}${now?'':`<div class="chips lead"><button class="chip" data-act="day" data-d="${today()}">${ic('left',18)}Voltar para hoje</button></div>`}
  ${both?`<div class="cols">${names.map((t,i)=>`<section><h2 class="turnTitle">${ic(i?'moon':'sun',24)}${t}<small>${leftText(i)}</small></h2>${turnPart(i)}</section>`).join('')}</div>`
  :`<div class="turnTabs">${names.map((t,i)=>`<button data-act="turn" data-n="${i}" data-focus="turn${i}" aria-pressed="${shown===i}">${ic(i?'moon':'sun',22)}${t}</button>`).join('')}</div>${turnPart(shown)}`}
- ${now&&planOn(at,day).length&&count(at)===planOn(at,day).length?remindCard()||saveCard():''}`
+ ${now?adviceHome():''}${now&&planOn(at,day).length&&count(at)===planOn(at,day).length?remindCard()||saveCard():''}`
 }
 // Convite para a conta, só depois de uma rotina completa e uma única vez.
 const laterKey=db+'.depois'
@@ -174,7 +174,7 @@ Object.assign(acts,{
  feel:({f,n})=>{const list=f==='feelHair'?hairFeelings:feelings,v=list[n]??state.diary[day]?.[f];setLog({[f]:state.diary[day]?.[f]===v?'':v});draw()},
  reset:()=>ask('Apagar tudo?','Produtos, marcações e anotações '+(account.user?'serão apagados da sua conta e de todos os seus aparelhos.':'deste navegador serão apagados.')+' Não dá para desfazer.','Apagar tudo','confirmReset'),
  confirmReset:()=>{turnOff();localStorage.removeItem(skipKey);state=seed();day=today();shown=turnNow();save('Pronto, começou de novo.');go('home')},
- about:()=>pop('Sobre o Pele em Dia',`<p>Um diário para organizar seus produtos e acompanhar os cuidados com rosto, corpo e cabelo.</p><p>As sugestões são gerais. Elas não fazem diagnóstico nem avaliam fórmulas, e um produto no catálogo não é recomendação de uso. Para tratamentos, siga o seu dermatologista.</p><p>Marcas e fotos oficiais pertencem aos seus donos. O app não tem vínculo com eles.</p>
+ about:()=>pop('Sobre o Pele em Dia',`<p>Um diário para organizar seus produtos e acompanhar os cuidados com rosto, corpo e cabelo.</p><p>As sugestões são gerais. Elas não fazem diagnóstico nem avaliam fórmulas, e um produto no catálogo não é recomendação de uso. Os produtos sugeridos são escolhidos pelo tipo de pele, pela composição e pelo preço que as lojas informam, e a ordem não depende de comissão. Para tratamentos, siga o seu dermatologista.</p><p>Marcas e fotos oficiais pertencem aos seus donos. O app não tem vínculo com eles.</p>
  <p>${account.user?'Seu diário fica neste navegador e na sua conta.':'Seu diário fica só neste navegador.'}${account.api?' <a href="privacidade">Política de privacidade</a>.':''}</p>${account.amazon?`<p class="help">${amazonNote}</p>`:''}`)
 })
 document.addEventListener('click',e=>{
