@@ -18,7 +18,7 @@ function joinList(list){return list.length<2?list.join(''):list.slice(0,-1).join
 const plural=(n,one,many)=>n+' '+(n===1?one:many)
 
 // Etapas, na ordem numérica usada pelo catálogo: nome gravado, nome curto, chamada da rotina,
-// posição na lista (cabelo, corpo e rosto, como no banho), períodos habituais e como usar.
+// posição na lista (cabelo, corpo, barba e rosto, como no banho), períodos habituais e como usar.
 const steps=[
  ['Limpeza facial','Limpeza','Lave o rosto',10,[1,1],'Espalhe com as pontas dos dedos, enxágue e seque sem esfregar.'],
  ['Sérum','Sérum','Passe o sérum',13,[1,1],'Passe antes do hidratante, com a pele limpa.'],
@@ -36,11 +36,16 @@ const steps=[
  ['Máscara capilar','Máscara de cabelo','Passe a máscara',3,[1,1],'Passe depois do shampoo, do meio para as pontas. Espere o tempo do rótulo e enxágue.'],
  ['Finalizador','Finalizador','Finalize o cabelo',19,[1,1],'Espalhe nos fios úmidos, do meio para as pontas.'],
  ['Óleo capilar','Óleo de cabelo','Passe o óleo',20,[1,1],'Use poucas gotas no comprimento e nas pontas.'],
- ['Tratamento capilar','Tratamento','Faça o tratamento',2,[1,1],'Siga o tempo e a frequência do rótulo.']]
+ ['Tratamento capilar','Tratamento','Faça o tratamento',2,[1,1],'Siga o tempo e a frequência do rótulo.'],
+ ['Limpeza da barba','Shampoo de barba','Lave a barba',9,[0,1],'Massageie os fios e a pele embaixo deles com as pontas dos dedos e enxágue bem.'],
+ ['Barbear','Creme de barbear','Faça a barba',10.3,[1,0],'Molhe bem a pele, espalhe o creme e passe a lâmina no sentido do pelo. Enxágue a lâmina a cada passada.'],
+ ['Pós-barba','Pós-barba','Passe o pós-barba',10.6,[1,0],'Passe depois de enxaguar e secar, sem esfregar.'],
+ ['Óleo de barba','Óleo de barba','Passe o óleo na barba',16.3,[0,1],'Aqueça poucas gotas nas mãos e espalhe da pele para as pontas.'],
+ ['Bálsamo de barba','Bálsamo de barba','Passe o bálsamo na barba',16.5,[1,0],'Espalhe pouco produto nos fios, depois do protetor solar.']]
 const stepTypes=steps.map(s=>s[0]),stepOf=p=>Math.max(0,stepTypes.indexOf(p.step))
 const byOrder=(a,b)=>steps[stepOf(a)][3]-steps[stepOf(b)][3]
-const places=['Rosto','Corpo','Cabelo'],areaOf=n=>n>10?'Cabelo':[4,5,6].includes(n)?'Corpo':'Rosto'
-// No perfil, a área é a soma do que a pessoa cuida (rosto 1, corpo 2, cabelo 4) menos 1.
+const places=['Rosto','Corpo','Cabelo','Barba'],areaOf=n=>n>16?'Barba':n>10?'Cabelo':[4,5,6].includes(n)?'Corpo':'Rosto'
+// No perfil, a área é a soma do que a pessoa cuida (rosto 1, corpo 2, cabelo 4, barba 8) menos 1.
 const hasPlace=(a,n)=>a!=null&&!!(a+1&1<<n)
-const hasFace=a=>a==null||hasPlace(a,0),hasBody=a=>hasPlace(a,1),hasHair=a=>hasPlace(a,2)
+const hasFace=a=>a==null||hasPlace(a,0),hasBody=a=>hasPlace(a,1),hasHair=a=>hasPlace(a,2),hasBeard=a=>hasPlace(a,3)
 const withPlace=(a,n)=>((a==null?1:a+1)|1<<n)-1

@@ -27,10 +27,12 @@ function pop(title,html,over=''){
 }
 const chip=(text,act,on,data={},icon='')=>`<button class="chip" data-act="${act}" ${Object.entries(data).map(([k,v])=>`data-${k}="${v}"`).join(' ')} data-focus="${act}${data.f??''}${data.n??''}" aria-pressed="${!!on}">${icon?ic(icon,18):''}${text}</button>`
 const subHead=title=>`<header class="sub"><button class="back" data-act="go" data-f="me" aria-label="Voltar para o perfil">${ic('left',26)}</button><h1>${title}</h1></header>`
-const pages={home,products,diary,me,skin:skinPage,hair:hairPage}
+const pages={home,products,diary,me,skin:skinPage,hair:hairPage,beard:beardPage}
+// Telas que se abrem a partir do Perfil.
+const inner=['skin','hair','beard']
 const tabs=[['home','routine','Rotina'],['products','products','Produtos'],['diary','diary','Diário'],['me','me','Perfil']]
 function draw(top){
- const focus=document.activeElement?.dataset?.focus,tab=['skin','hair'].includes(page)?'me':page
+ const focus=document.activeElement?.dataset?.focus,tab=inner.includes(page)?'me':page
  const night=page==='home'&&!wide.matches?shown===1:turnNow()===1,first=page==='home'&&isNew()
  document.body.className=(night?'night ':'')+(document.body.classList.contains('still')?'still ':'')+page+(first?' start':'')
  document.body.dataset.fruit=fruit
@@ -45,7 +47,7 @@ function draw(top){
 // O botão de voltar do celular retorna à tela anterior, e da Rotina sai do app.
 function go(next){
  modal.close()
- const depth=history.state?.depth||0,deep=['skin','hair'].includes(next)
+ const depth=history.state?.depth||0,deep=inner.includes(next)
  if(next!=='home'||!depth){
   if(next!==page)history[page==='home'||deep?'pushState':'replaceState']({page:next,depth:page==='home'||deep?depth+1:Math.min(depth,1)},'')
  }else history.go(-depth)
@@ -136,7 +138,7 @@ function me(){
  const link=(text,act)=>`<button class="quiet" data-act="${act}">${text}</button>`
  return `<header><h1>${user?.name?esc(user.name):'Perfil'}</h1>${user?`<p class="mail">${esc(user.email)}</p><p class="mail" role="status">${account.status==='pendente'?'Salvo neste aparelho. Vai para a conta quando houver internet.':'Diário salvo na sua conta.'}</p>`:''}</header>
  <div class="cols"><div>${user?'':`<section class="card block"><h2>${login?'Guarde o seu diário':'Seu diário fica neste aparelho'}</h2><p>${login?'Hoje ele fica só neste aparelho. Com a conta Google, você não perde nada e usa em outros também.':'Quem usar este navegador poderá ver os seus registros.'}</p>${login?`<button class="main" data-act="signIn">${googleIcon}Entrar com o Google</button>`:''}</section>`}
- <ul class="card list">${line('Minha pele',skinLabel(p),'go','skin')}${line('Meu cabelo',hairLabel(p),'go','hair')}${line('Lembretes',remindLabel(),'reminders')}${line('Minhas metas',goalText(),'goals')}</ul></div>
+ <ul class="card list">${line('Minha pele',skinLabel(p),'go','skin')}${line('Meu cabelo',hairLabel(p),'go','hair')}${line('Minha barba',beardLabel(p),'go','beard')}${line('Lembretes',remindLabel(),'reminders')}${line('Minhas metas',goalText(),'goals')}</ul></div>
  <div><section class="card block"><h2>A sua fruta</h2><div class="fruits">${Object.entries(fruits).map(([k,t])=>`<button data-act="fruit" data-f="${k}" data-focus="fruit${k}" aria-pressed="${fruit===k}"><img src="${painting('marca',k)}" alt="">${t}</button>`).join('')}</div></section>
  <div class="links">${link('Compartilhar o app','shareLink')}${link('Sobre e privacidade','about')}${link('Baixar meus dados','exportData')}${user?link('Sair da conta','logout'):''}${link('Apagar tudo e recomeçar','reset')}${user?link('Excluir minha conta','deleteAccount'):''}</div></div></div>`
 }
@@ -174,7 +176,7 @@ Object.assign(acts,{
  feel:({f,n})=>{const list=f==='feelHair'?hairFeelings:feelings,v=list[n]??state.diary[day]?.[f];setLog({[f]:state.diary[day]?.[f]===v?'':v});draw()},
  reset:()=>ask('Apagar tudo?','Produtos, marcações e anotações '+(account.user?'serão apagados da sua conta e de todos os seus aparelhos.':'deste navegador serão apagados.')+' Não dá para desfazer.','Apagar tudo','confirmReset'),
  confirmReset:()=>{turnOff();localStorage.removeItem(skipKey);state=seed();day=today();shown=turnNow();save('Pronto, começou de novo.');go('home')},
- about:()=>pop('Sobre o Pele em Dia',`<p>Um diário para organizar seus produtos e acompanhar os cuidados com rosto, corpo e cabelo.</p><p>As sugestões são gerais. Elas não fazem diagnóstico nem avaliam fórmulas, e um produto no catálogo não é recomendação de uso. Os produtos sugeridos são escolhidos pelo tipo de pele, pela composição e pelo preço que as lojas informam, e a ordem não depende de comissão. Para tratamentos, siga o seu dermatologista.</p><p>Marcas e fotos oficiais pertencem aos seus donos. O app não tem vínculo com eles.</p>
+ about:()=>pop('Sobre o Pele em Dia',`<p>Um diário para organizar seus produtos e acompanhar os cuidados com rosto, corpo, cabelo e barba.</p><p>As sugestões são gerais. Elas não fazem diagnóstico nem avaliam fórmulas, e um produto no catálogo não é recomendação de uso. Os produtos sugeridos são escolhidos pelo tipo de pele, pela composição e pelo preço que as lojas informam, e a ordem não depende de comissão. Para tratamentos, siga o seu dermatologista.</p><p>Marcas e fotos oficiais pertencem aos seus donos. O app não tem vínculo com eles.</p>
  <p>${account.user?'Seu diário fica neste navegador e na sua conta.':'Seu diário fica só neste navegador.'}${account.api?' <a href="privacidade">Política de privacidade</a>.':''}</p>${account.amazon?`<p class="help">${amazonNote}</p>`:''}`)
 })
 document.addEventListener('click',e=>{
