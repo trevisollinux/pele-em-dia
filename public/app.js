@@ -99,7 +99,7 @@ function products(){
 
 // Diário
 const feelings=['Confortável','Ressecada','Oleosa','Com espinhas','Sensível','Irritada'],hairFeelings=['Macio','Ressecado','Oleoso','Com frizz','Quebradiço']
-const logSummary=l=>[l.feelBody&&l.feel?'Rosto: '+l.feel.toLowerCase():l.feel,l.feelBody&&'Corpo: '+l.feelBody.toLowerCase(),l.feelHair&&'Cabelo: '+l.feelHair.toLowerCase(),l.text].filter(Boolean).join(' · ')
+const logSummary=l=>[(l.feelBody||l.feelBack)&&l.feel?'Rosto: '+l.feel.toLowerCase():l.feel,l.feelBody&&'Corpo: '+l.feelBody.toLowerCase(),l.feelBack&&'Costas: '+l.feelBack.toLowerCase(),l.feelHair&&'Cabelo: '+l.feelHair.toLowerCase(),l.text].filter(Boolean).join(' · ')
 const dayName=d=>d===today()?'Hoje':d===shift(today(),-1)?'Ontem':showDate(d,{weekday:'long',day:'numeric',month:d.slice(0,4)===today().slice(0,4)?'long':'short',...(d.slice(0,4)!==today().slice(0,4)&&{year:'numeric'})})
 // Um dia passado que contou para a sequência aparece inteiro, mesmo que a rotina tenha mudado depois.
 function dayPart(d){const total=planOn(0,d).length+planOn(1,d).length;return d<today()&&state.done[d]?1:total?(count(0,d)+count(1,d))/total:0}
@@ -107,23 +107,28 @@ let allLogs=false
 function diary(){
  if(day>today())day=today()
  const start=monday(day),log=state.diary[day]||{},logs=Object.entries(state.diary).filter(([d])=>d!==day).sort(([a],[b])=>b.localeCompare(a))
- const recent=[...(state.diary[today()]?[state.diary[today()]]:[]),...logs.filter(([d])=>d<=today()&&d!==today()).map(l=>l[1])].filter(l=>l.feel).slice(0,7),often={}
- recent.forEach(l=>{if(l.feel!=='Confortável')often[l.feel]=(often[l.feel]||0)+1})
- const top=Object.entries(often).sort((a,b)=>b[1]-a[1])[0]
+ const past=[...(state.diary[today()]?[state.diary[today()]]:[]),...logs.filter(([d])=>d<=today()&&d!==today()).map(l=>l[1])]
+ // O incômodo que mais se repete nos últimos registros.
+ const trend=(name,field)=>{
+  const recent=past.filter(l=>l[field]).slice(0,7),often={}
+  recent.forEach(l=>{if(l[field]!=='Confortável')often[l[field]]=(often[l[field]]||0)+1})
+  const top=Object.entries(often).sort((a,b)=>b[1]-a[1])[0]
+  return recent.length>2&&top?.[1]>1?`${name} ${esc(top[0].toLowerCase())} em ${top[1]} dos últimos ${recent.length} registros.`:''
+ }
  const ask=(title,field,list)=>`<h3>${title}</h3><div class="chips">${[...list,...(log[field]&&!list.includes(log[field])?[log[field]]:[])].map((t,n)=>chip(esc(t),'feel',log[field]===t,{f:field,n})).join('')}</div>`
- const face=hasFace(state.profile?.area)||log.feel,body=bodyOn()||log.feelBody,hair=state.products.some(p=>p.area==='Cabelo')||log.feelHair
- return `<header><h1>Diário</h1><p>${recent.length>2&&top&&top[1]>1?`Pele ${top[0].toLowerCase()} em ${top[1]} dos últimos ${recent.length} registros.`:''}</p></header>
+ const face=hasFace(state.profile?.area)||log.feel,body=bodyOn()||log.feelBody,back=state.plan.flat().some(id=>placeOf(id)==='Costas')||log.feelBack,hair=state.products.some(p=>p.area==='Cabelo')||log.feelHair
+ return `<header><h1>Diário</h1>${[trend('Pele','feel'),trend('Pele das costas','feelBack')].map(t=>t&&`<p>${t}</p>`).join('')}</header>
  <div class="${logs.length?'cols':''}"><div><section class="week" aria-label="Semana"><button class="step" data-act="week" data-n="-7" data-focus="week-7" aria-label="Semana anterior">${ic('left',22)}</button><div>${weekdays.map((w,i)=>{const d=shift(start,i),v=dayPart(d),off=d>today()
  return `<button data-act="day" data-d="${d}" data-focus="day${d}" ${off?'disabled':''} aria-pressed="${d===day}" aria-label="${showDate(d)}, ${Math.round(v*100)}% feito${state.diary[d]?', com anotação':''}">${w[0]}${slice(v)}<b class="${state.diary[d]?'noted':''}">${dateObj(d).getDate()}</b></button>`}).join('')}</div><button class="step" data-act="week" data-n="7" data-focus="week7" ${shift(start,7)>today()?'disabled':''} aria-label="Próxima semana">${ic('right',22)}</button></section>
  <button class="card streak" data-act="goals" data-focus="goals">${slice(streak()?1:0)}<b>${goalText()}</b>${ic('right',20)}</button>
- <section id="journal" class="card block"><h2>${dayName(day)}</h2>${face?ask(body?'Pele do rosto':'Como está a pele?','feel',feelings):''}${body?ask('Pele do corpo','feelBody',feelings):''}${hair?ask('Cabelo','feelHair',hairFeelings):''}
+ <section id="journal" class="card block"><h2>${dayName(day)}</h2>${face?ask(body||back?'Pele do rosto':'Como está a pele?','feel',feelings):''}${body?ask('Pele do corpo','feelBody',feelings):''}${back?ask('Pele das costas','feelBack',feelings):''}${hair?ask('Cabelo','feelHair',hairFeelings):''}
  <textarea id="note" data-focus="note" maxlength="2000" rows="2" aria-label="Anotação do dia" placeholder="Anotar algo">${esc(log.text)}</textarea></section>
  ${day===today()?'':'<button class="quiet" data-act="go" data-f="home">Ver a rotina desse dia</button>'}</div>
  ${logs.length?`<div><h2>Anotações</h2><ul class="card list">${logs.slice(0,allLogs?999:4).map(([d,l])=>`<li><button class="row plain" data-act="day" data-d="${d}"><span class="text"><b>${dayName(d)}</b><small>${esc(logSummary(l).slice(0,140))}</small></span></button></li>`).join('')}</ul>${logs.length>4&&!allLogs?'<button class="quiet" data-act="allLogs">Ver todas</button>':''}</div>`:''}</div>`
 }
 function setLog(change){
- const {feel='',feelBody,feelHair,text='',...rest}={...state.diary[day],...change}
- if(feel||feelBody||feelHair||text.trim())state.diary[day]={...rest,feel,...(feelHair&&{feelHair}),...(feelBody&&{feelBody}),text}
+ const {feel='',feelBody,feelBack,feelHair,text='',...rest}={...state.diary[day],...change}
+ if(feel||feelBody||feelBack||feelHair||text.trim())state.diary[day]={...rest,feel,...(feelHair&&{feelHair}),...(feelBody&&{feelBody}),...(feelBack&&{feelBack}),text}
  else delete state.diary[day]
  save()
 }

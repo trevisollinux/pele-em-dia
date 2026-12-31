@@ -26,7 +26,8 @@ function mergeNote(b,l,r,mine){
  const [first,second]=mine?[l,r]:[r,l],a=first.text||'',c=second.text||''
  const feelHair=first.feelHair||second.feelHair
  const feelBody=first.feelBody||second.feelBody
- return {feel:first.feel||second.feel,...(feelHair&&{feelHair}),...(feelBody&&{feelBody}),text:a.includes(c)?a:c.includes(a)?c:a+'\n\n'+c}
+ const feelBack=first.feelBack||second.feelBack
+ return {feel:first.feel||second.feel,...(feelHair&&{feelHair}),...(feelBody&&{feelBody}),...(feelBack&&{feelBack}),text:a.includes(c)?a:c.includes(a)?c:a+'\n\n'+c}
 }
 function merge(base,local,remote,mine){
  const byId=list=>Object.fromEntries((list||[]).map(p=>[p.id,p]))
