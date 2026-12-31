@@ -45,10 +45,12 @@ const pigment=/blond|loir|matiz|silver|platin|violet|roxo|gris|grisalh|anticaspa
 // A Principia chama os produtos por código. O que eles têm vem do endereço da página oficial de cada um.
 const pageSays={'Gel de Limpeza GL-02':'glicerina pele sensivel','Gel de Limpeza GL-03':'glicerina peles sensiveis e secas','Creme Hidratante CH-01':'karite glicerina','Gel Hidratante GH-01':'acidos hialuronicos glicerina','Creme Calmante Multirreparador CM-01':'pantenol karite glicerina','Creme para Área dos Olhos CO-01':'acidos hialuronicos','Loção Hidratante LH-02 Pantenol':'glicerina','Loção Hidratante LH-03 Ceramidas':'karite glicerina','Creme Hidratante CH-03 Ceramidas':'karite glicerina'}
 // Marcas lidas em lojas de outros países: difíceis de achar aqui, ficam de fora.
-const abroad=new Set(['Beauty of Joseon','COSRX','Anua','SKIN1004','Torriden','Round Lab','Laneige','Medicube','Innisfree','mixsoon','AXIS-Y','Dr.Jart+','Glow Recipe','Moroccanoil','DevaCurl'])
+const abroad=new Set(['Beauty of Joseon','COSRX','Anua','SKIN1004','Torriden','Round Lab','Laneige','Medicube','Innisfree','mixsoon','AXIS-Y','Dr.Jart+','Glow Recipe','Moroccanoil','DevaCurl','Cos De BAHA'])
 // O que procurar em cada etapa. `only` são os traços que valem, `bonus` só desempata,
 // `no` tira da lista e `mild` tira também os perfumados.
 function wanted(step,turn,p){
+ // As lojas lidas não informam os fatos dos produtos de barba.
+ if(step>16)return null
  if(step<4||step>7&&step<11){
   const v=p.skin,soft=p.sensitive||v===4||p.gentle,light=v===2||v===3
   const type=v===1?(step===3?[...traits.dry,...traits.water.slice(1)]:traits.dry):v===2?[...traits.mixed,...traits.oily]:v===3?traits.oily:soft?traits.calm:traits.plainSkin
@@ -194,7 +196,7 @@ function adviceCard(area){
 }
 // Na Rotina, enquanto houver exemplo no lugar de um produto dela.
 function adviceHome(){
- const p=state.profile,areas=places.filter(a=>state.plan.flat().some(id=>placeOf(id)===a&&isExample(find(id))&&(a!=='Corpo'||!bodyOff())))
+ const p=state.profile,areas=places.filter(a=>a!=='Barba'&&state.plan.flat().some(id=>placeOf(id)===a&&isExample(find(id))&&(a!=='Corpo'||!bodyOff())))
  if(!areas.length)return ''
  const known=areas[0]==='Cabelo'?p?.hair<4:areas[0]==='Corpo'?p?.bodySkin!=null&&p.bodySkin<5:p?.skin!=null&&p.skin<5
  if(!known)return `<section class="card block"><h2>Que produto usar?</h2><p>Diga como é ${areas[0]==='Cabelo'?'o seu cabelo':'a sua pele'} e veja até 3 opções para cada etapa, com prós e contras.</p><button class="main soft" data-act="go" data-f="${areas[0]==='Cabelo'?'hair':'skin'}">${areas[0]==='Cabelo'?'Contar como é o cabelo':'Contar como é a pele'}</button></section>`

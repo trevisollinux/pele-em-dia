@@ -1,6 +1,6 @@
 // Catálogo e busca de produtos.
 const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
-const synonyms=['cleanser lavar','serum ampoule','hidratante creme','protetor solar filtro sunscreen fps','sabonete corporal banho','hidratante creme corporal','protetor solar filtro corporal','cuidado','toner tonico','olhos eye','mascara mask','lavar cabelo xampu','cabelo creme rinse','cabelo tratamento hidratacao nutricao reconstrucao','cabelo leave in creme pentear','cabelo oil','cabelo ampola serum tonico']
+const synonyms=['cleanser lavar','serum ampoule','hidratante creme','protetor solar filtro sunscreen fps','sabonete corporal banho','hidratante creme corporal','protetor solar filtro corporal','cuidado','toner tonico','olhos eye','mascara mask','lavar cabelo xampu','cabelo creme rinse','cabelo tratamento hidratacao nutricao reconstrucao','cabelo leave in creme pentear','cabelo oil','cabelo ampola serum tonico','lavar beard shampoo wash','barbear shaving espuma gel','aftershave locao balm','beard oil','beard balm pomada']
 const catalog=brands.flatMap(group=>Object.entries(group).flatMap(([brand,rows])=>rows.map(row=>{
  const step=parseInt(row[0],36),img=parseInt(row[1],36),name=row.slice(2),area=areaOf(step)
  return {brand,area,step,img,name,terms:[brand,name,area,synonyms[step]].map(clean).join(' ')}
@@ -14,9 +14,11 @@ function openPicker(id='',photo='',note='',start=''){
  $('#q').focus();showFound()
 }
 const shootButtons=(id='',more='')=>`<button class="main" data-act="photo" data-id="${id}">${ic('camera',22)}Fotografar</button>${more}<button class="quiet" data-act="photo" data-f="album" data-id="${id}">Escolher uma foto</button>`
+// Antes de existir a parte da barba, os produtos dela entravam como Outro cuidado. Trocar um deles leva à etapa certa.
+const fromOther=(old,p)=>stepOf(old)===7&&p.area==='Barba'
 function showFound(){
  const terms=query.trim().split(/\s+/).map(clean).filter(Boolean),old=find(swapping),text=query.trim()
- found=terms.length?catalog.filter(p=>(!old||p.area===old.area)&&terms.every(t=>p.terms.includes(t))):[]
+ found=terms.length?catalog.filter(p=>(!old||p.area===old.area||fromOther(old,p))&&terms.every(t=>p.terms.includes(t))):[]
  // Ao trocar, os produtos da mesma etapa aparecem primeiro.
  if(old)found.sort((a,b)=>(stepTypes[b.step]===old.step)-(stepTypes[a.step]===old.step))
  if($('#shoot'))$('#shoot').hidden=!!text
@@ -39,7 +41,7 @@ acts.useText=()=>{
  query=name;pop('Para que serve?',`<p>${esc(name)}</p>${places.map(a=>`<h3>${a}</h3><div class="chips">${list(a)}</div>`).join('')}`)
 }
 // Ilustração de cada etapa para o que não vem do catálogo.
-const drawingOf=[0,1,2,3,12,8,3,6,6,5,5,9,6,10,8,7,1]
+const drawingOf=[0,1,2,3,12,8,3,6,6,5,5,9,6,10,8,7,1,9,3,6,7,10]
 acts.useKind=({n})=>useProduct({brand:'',name:query,step:n,img:drawingOf[n]})
 function useProduct(pick){
  const {brand,name,step,img,photo=carried}=pick,old=find(swapping),ask=!!photo&&!!packOf(pick)

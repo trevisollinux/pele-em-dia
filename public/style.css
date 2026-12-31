@@ -268,7 +268,7 @@ nav button{min-height:min(72px,21vh);font-size:.98rem}
 .products .list{display:grid;grid-template-columns:1fr 1fr;column-gap:34px}
 .products .list li:nth-child(2){border-top:0}
 .ways{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
-.skin main,.hair main{max-width:900px}
+.skin main,.hair main,.beard main{max-width:900px}
 .start main{max-width:580px;padding-inline:26px}
 .start header+.card{margin-top:26px}
 dialog{margin:auto;border-radius:28px;max-height:86vh;padding-bottom:26px}

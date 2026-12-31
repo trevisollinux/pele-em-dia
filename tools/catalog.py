@@ -109,6 +109,7 @@ SOURCES = {
 # Categorias iguais às de stepTypes em public/app.js.
 CLEANSE, SERUM, MOISTURIZE, SUN, BODY_WASH, BODY_CREAM, BODY_SUN, OTHER, TONER, EYES, MASK = range(11)
 SHAMPOO, CONDITIONER, HAIR_MASK, STYLER, HAIR_OIL, HAIR_CARE = range(11, 17)
+# De 17 a 21 fica a barba, só em data/curated.json: a leitura das lojas deixa esses produtos de fora.
 NOT_SKINCARE = re.compile(
     r"\b(kits?|combos?|bundles?|sets?|duos?|duplas?|trios?|quartetos?|1 ?\+ ?1|2 ?\+ ?1|essentials|stack|vault|topper|advent|collection|bojagi|packs? of|pack|leve \d|compre|rotinas?|routine|gifts?|gwp|presente|brindes?|mimo|cards?|vale|samples?|amostras?|sachets?|mini|minis|travel|deluxe|trial|refil|refis|refill|"
     r"batom|batons|gloss|lipstick|lip ?tint|tint|blush|contorno|bronzer|iluminador|highlighter|corretivos?|concealer|base|foundation|cushion|tinted|plumper|po compacto|po solto|po translucido|po facial|powder pact|paletas?|palettes?|sombras?|eyeshadow|delineador|eyeliner|rimel|mascara (de|para) cilios|cilios|mascara de sobrancelha|sobrancelhas?|brow|lash|primer|fixador|maquiagem|makeup|demaquilante de|esmaltes?|unhas?|nail|"
@@ -474,7 +475,8 @@ def build():
     OUTPUT.write_text(
         "// Gerado por tools/catalog.py. Não edite à mão. Cada registro contém categoria, ilustração e nome.\n"
         "// 0 limpeza, 1 sérum, 2 hidratação, 3 FPS, 4/5/6 corpo, 7 outros, 8 tônico, 9 olhos, a máscara,\n"
-        "// b shampoo, c condicionador, d máscara capilar, e finalizador, f óleo capilar, g tratamento capilar.\n"
+        "// b shampoo, c condicionador, d máscara capilar, e finalizador, f óleo capilar, g tratamento capilar,\n"
+        "// h shampoo de barba, i barbear, j pós-barba, k óleo de barba, l bálsamo de barba.\n"
         f"const catalogGroups={encode(GROUPS)}\nconst brands=[\n{body}\n]\n", "utf-8")
     if DETAILS.exists():
         facts = facts_of(brands, named)

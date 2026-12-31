@@ -1,6 +1,6 @@
 # Pele em Dia
 
-Diário de cuidados com rosto, corpo e cabelo, em português: rotina de manhã e à noite, cronograma capilar, prateleira de produtos e registro diário.
+Diário de cuidados com rosto, corpo, cabelo e barba, em português: rotina de manhã e à noite, cronograma capilar, prateleira de produtos e registro diário.
 
 ## Executar localmente
 
@@ -26,6 +26,7 @@ Abra [o Pele em Dia no navegador](http://127.0.0.1:8080). O projeto usa HTML, CS
 | `advise.js` | Sugestões de produtos, com prós e contras |
 | `facts.js` | O que as lojas informam de cada produto, gerado por `tools/catalog.py` |
 | `skin.js`, `hair.js` | Tipo de pele, dicas, cabelo e cronograma capilar |
+| `beard.js` | Barba: como a pessoa usa, dicas e etapas |
 | `care.js` | Ficha do produto, dias de uso, validade e cuidados do dia |
 | `catalog.js` | Catálogo gerado por `tools/catalog.py` |
 | `picker.js` | Busca e escolha de produtos |
@@ -45,7 +46,7 @@ A fonte é Livvic, com a licença em `livvic.txt`.
 
 A referência é um spa botânico: água rasa sobre cimento queimado claro, frutas em aquarela boiando e placas brancas para ler e tocar. A rodela da fruta marca o cuidado feito. Em Perfil, a pessoa escolhe entre pepino, laranja e figo. A escolha fica no aparelho, em `peleemdia.fruta.v1`, e muda as pinturas de `arte/<fruta>/` e as cores de ação em `style.css`. De noite, a luz fica quente.
 
-Quem abre o app pela primeira vez cai direto em “Do que você quer cuidar?” e, na mesma tela, escolhe o tipo de pele do rosto, o do corpo e o tipo de cabelo. Só entra na rotina a parte que ela escolher, e não há tela de apresentação. Quem pula recebe a rotina básica pronta. As perguntas não voltam, salvo depois de apagar tudo ou sair da conta, e pele e cabelo podem ser ajustados em Perfil.
+Quem abre o app pela primeira vez cai direto em “Do que você quer cuidar?” e, na mesma tela, escolhe o tipo de pele do rosto, o do corpo, o tipo de cabelo e como usa a barba. Só entra na rotina a parte que ela escolher, e não há tela de apresentação. Quem pula recebe a rotina básica pronta. As perguntas não voltam, salvo depois de apagar tudo ou sair da conta, e pele e cabelo podem ser ajustados em Perfil.
 
 ## Servidor
 

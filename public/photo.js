@@ -11,7 +11,9 @@ function takePhoto({id='',f='',only=''}){
  camera.value='';camera.click()
 }
 acts.photo=takePhoto
-acts.photoItem=()=>takePhoto({only:current})
+// No celular, o campo de foto abre direto a câmera: a galeria precisa de um botão próprio.
+acts.photoItem=()=>pop('Foto do produto',`<button class="main" data-act="photoPick">${ic('camera',22)}Fotografar</button><button class="main soft" data-act="photoPick" data-f="album">Escolher da galeria</button><button class="quiet" data-act="item" data-id="${current}">Voltar</button>`)
+acts.photoPick=({f})=>takePhoto({f,only:current})
 acts.photoOff=()=>{delete find(current).photo;changed()}
 camera.addEventListener('change',async()=>{
  const file=camera.files[0]
