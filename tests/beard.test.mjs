@@ -11,7 +11,7 @@ const context = vm.createContext({
   state: {profile: null, products: [], plan: [[], []]},
   pictures: {}, photoOk: () => false,
 })
-const code = ['base', 'art', 'catalog', 'picker', 'hair', 'beard', 'skin', 'suggest', 'facts', 'advise', 'lens'].map(f => readFileSync(new URL(`../public/${f}.js`, import.meta.url), 'utf8'))
+const code = ['base', 'art', 'catalog', 'picker', 'hair', 'beard', 'back', 'skin', 'suggest', 'facts', 'advise', 'lens'].map(f => readFileSync(new URL(`../public/${f}.js`, import.meta.url), 'utf8'))
 const app = vm.runInContext(code.join('\n;') + ';({advice,suggest,stepOf,steps,areaOf,drawingOf,synonyms,labelKinds,catalog,isSuggestion,lookAlike,blank})', context)
 
 test('cada etapa tem ilustração, sinônimos e palavras do rótulo', () => {

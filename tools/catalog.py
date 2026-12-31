@@ -110,6 +110,7 @@ SOURCES = {
 CLEANSE, SERUM, MOISTURIZE, SUN, BODY_WASH, BODY_CREAM, BODY_SUN, OTHER, TONER, EYES, MASK = range(11)
 SHAMPOO, CONDITIONER, HAIR_MASK, STYLER, HAIR_OIL, HAIR_CARE = range(11, 17)
 # De 17 a 21 fica a barba, só em data/curated.json: a leitura das lojas deixa esses produtos de fora.
+# De 22 a 24 ficam as costas, que usam os produtos do corpo e do rosto e não têm código próprio aqui.
 NOT_SKINCARE = re.compile(
     r"\b(kits?|combos?|bundles?|sets?|duos?|duplas?|trios?|quartetos?|1 ?\+ ?1|2 ?\+ ?1|essentials|stack|vault|topper|advent|collection|bojagi|packs? of|pack|leve \d|compre|rotinas?|routine|gifts?|gwp|presente|brindes?|mimo|cards?|vale|samples?|amostras?|sachets?|mini|minis|travel|deluxe|trial|refil|refis|refill|"
     r"batom|batons|gloss|lipstick|lip ?tint|tint|blush|contorno|bronzer|iluminador|highlighter|corretivos?|concealer|base|foundation|cushion|tinted|plumper|po compacto|po solto|po translucido|po facial|powder pact|paletas?|palettes?|sombras?|eyeshadow|delineador|eyeliner|rimel|mascara (de|para) cilios|cilios|mascara de sobrancelha|sobrancelhas?|brow|lash|primer|fixador|maquiagem|makeup|demaquilante de|esmaltes?|unhas?|nail|"

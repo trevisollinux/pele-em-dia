@@ -21,8 +21,8 @@ function bottle(p){
  if(photoOk(p))return `<span class="bottle photo"><img src="${p.photo}" alt=""></span>`
  const pack=packOf(p)
  if(pack)return `<span class="bottle pack"><img src="arte/produtos/${pack}" alt="" loading="lazy"></span>`
- // A barba usa os frascos do cabelo.
- const area=Math.min(2,places.indexOf(p.area)),name=(shapes[p.img]||(area===2?'frasco':'pump'))+Math.max(0,area)
+ // A barba usa os frascos do cabelo, e as costas, os do corpo.
+ const area=p.area==='Costas'?1:Math.min(2,places.indexOf(p.area)),name=(shapes[p.img]||(area===2?'frasco':'pump'))+Math.max(0,area)
  return `<span class="bottle"><img src="arte/${painted.includes(name)?name:spare[name]}.webp" alt="" loading="lazy"></span>`
 }
 // A fruta do app é uma preferência deste aparelho. Cada uma tem a sua pasta em arte/ e as suas cores no style.css.

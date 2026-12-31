@@ -147,6 +147,7 @@ function judge(p,step,turn,profile,hits){
 // Os três melhores da etapa, um de cada marca. A terceira só entra se combinar de verdade.
 function advice(step,turn='',profile=state.profile){
  profile={...blank(),...profile}
+ if(backAs[step])return adviceBack(step,asBack(profile))
  const want=wanted(step,turn,profile),list=[],seen=new Set()
  if(!want)return []
  for(const [at,p] of catalog.entries()){
@@ -162,10 +163,17 @@ function advice(step,turn='',profile=state.profile){
  }
  return list.sort((a,b)=>b.score-a.score||a.tie-b.tie).filter(p=>!seen.has(p.brand)&&seen.add(p.brand)).slice(0,3).filter((p,n)=>n<2||p.score>=4)
 }
+// As costas recebem os produtos do corpo que servem para a pele delas. Há poucos sabonetes, e os do rosto completam a lista.
+function adviceBack(step,profile){
+ const list=advice(backAs[step],'',profile).filter(p=>p.score>=4),had=new Set(list.map(p=>p.brand))
+ if(step===22)list.push(...advice(0,'',profile).filter(p=>!had.has(p.brand)).map(p=>/corpo|body|banho|douche/.test(plain(p.name))?p:{...p,cons:['Feito para o rosto',...p.cons].slice(0,2)}))
+ return list.slice(0,3).map(p=>({...p,step,area:'Costas'}))
+}
 // Para quem são: "pele oleosa", "cabelo cacheado". Vazio quando a pessoa não disse.
 function adviceFor(step,turn=''){
  const p={...blank(),...state.profile},face=step<4||step>7&&step<11
  if(turn)return treatments[turn].name.toLowerCase()
+ if(areaOf(step)==='Costas')return ['costas com espinhas','costas secas','costas sensíveis'][p.backSkin]||''
  if(step>10)return step===11&&p.scalp<4?['raiz normal','raiz oleosa','raiz seca ou sensível','raiz com caspa'][p.scalp]:p.hair<4?'cabelo '+hairTypes[p.hair].toLowerCase():''
  const v=face?p.skin:p.bodySkin
  return v==null||v===5?'':'pele '+(face?skins:['normal','seca','muito seca','oleosa','sensível'])[v].toLowerCase()
@@ -176,8 +184,8 @@ const verdict=p=>`<ul class="verdict">${p.pros.map(t=>`<li class="pro"><span cla
 // `id` é o exemplo da rotina que o produto vai substituir. `short` mostra só o motivo principal, e `kind` a etapa.
 const adviceSeen={}
 function adviceList(list,{id='',short,kind}={}){
- return `<ul class="list advice">${list.map((p,n)=>{adviceSeen[p.at]=p
- return `<li><button class="row" data-act="advice" data-n="${p.at}" data-id="${id}">${bottle(p)}<span class="text">${n||short?'':'<em class="tag best">Melhor combinação</em>'}<b>${esc(p.name)}</b><small>${kind?steps[p.step][1]+' · ':''}${esc(p.brand)}</small>${short?`<em class="why">${p.pros[0]||''}</em>`:''}</span>${ic('right',20)}</button>${short?'':verdict(p)}</li>`}).join('')}</ul>`
+ return `<ul class="list advice">${list.map((p,n)=>{const seen=p.step*1e5+p.at;adviceSeen[seen]=p
+ return `<li><button class="row" data-act="advice" data-n="${seen}" data-id="${id}">${bottle(p)}<span class="text">${n||short?'':'<em class="tag best">Melhor combinação</em>'}<b>${esc(p.name)}</b><small>${kind?steps[p.step][1]+' · ':''}${esc(p.brand)}</small>${short?`<em class="why">${p.pros[0]||''}</em>`:''}</span>${ic('right',20)}</button>${short?'':verdict(p)}</li>`}).join('')}</ul>`
 }
 const adviceTitle=(step,turn='')=>{const who=adviceFor(step,turn);return who?'Sugestões para '+who:'Sugestões para começar'}
 // Na ficha de um exemplo da rotina.
@@ -196,11 +204,12 @@ function adviceCard(area){
 }
 // Na Rotina, enquanto houver exemplo no lugar de um produto dela.
 function adviceHome(){
- const p=state.profile,areas=places.filter(a=>a!=='Barba'&&state.plan.flat().some(id=>placeOf(id)===a&&isExample(find(id))&&(a!=='Corpo'||!bodyOff())))
+ const p=state.profile,areas=shelf.filter(a=>a!=='Barba'&&state.plan.flat().some(id=>placeOf(id)===a&&isExample(find(id))&&(a!=='Corpo'||!bodyOff())))
  if(!areas.length)return ''
- const known=areas[0]==='Cabelo'?p?.hair<4:areas[0]==='Corpo'?p?.bodySkin!=null&&p.bodySkin<5:p?.skin!=null&&p.skin<5
- if(!known)return `<section class="card block"><h2>Que produto usar?</h2><p>Diga como é ${areas[0]==='Cabelo'?'o seu cabelo':'a sua pele'} e veja até 3 opções para cada etapa, com prós e contras.</p><button class="main soft" data-act="go" data-f="${areas[0]==='Cabelo'?'hair':'skin'}">${areas[0]==='Cabelo'?'Contar como é o cabelo':'Contar como é a pele'}</button></section>`
- return `<section class="card block"><h2>Que produto usar?</h2><p>Veja até 3 opções para cada etapa, escolhidas para ${adviceFor({Rosto:0,Corpo:4,Cabelo:12}[areas[0]])}, com prós e contras.</p><button class="main soft" data-act="adviceArea" data-f="${areas.join()}">Ver sugestões</button></section>`
+ const [field,what,to,tell]={Rosto:['skin','a sua pele','skin','Contar como é a pele'],Corpo:['bodySkin','a sua pele','skin','Contar como é a pele'],Costas:['backSkin','a pele das suas costas','backSkin','Contar como são as costas'],Cabelo:['hair','o seu cabelo','hair','Contar como é o cabelo']}[areas[0]]
+ const known=p?.[field]!=null&&p[field]<(field==='hair'?4:5)
+ if(!known)return `<section class="card block"><h2>Que produto usar?</h2><p>Diga como é ${what} e veja até 3 opções para cada etapa, com prós e contras.</p><button class="main soft" data-act="go" data-f="${to}">${tell}</button></section>`
+ return `<section class="card block"><h2>Que produto usar?</h2><p>Veja até 3 opções para cada etapa, escolhidas para ${adviceFor({Rosto:0,Corpo:4,Costas:22,Cabelo:12}[areas[0]])||'a sua pele'}, com prós e contras.</p><button class="main soft" data-act="adviceArea" data-f="${areas.join()}">Ver sugestões</button></section>`
 }
 // De onde a pessoa veio: a janela para onde o Voltar leva e o exemplo que ela abriu.
 let origin={}

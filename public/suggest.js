@@ -1,5 +1,5 @@
 // Sugestões de produto conforme o perfil. Os produtos que a pessoa escolheu nunca são trocados por elas.
-const blank=()=>({area:0,skin:null,bodySkin:null,goal:0,beard:null,...hairDefaults})
+const blank=()=>({area:0,skin:null,bodySkin:null,goal:0,beard:null,backSkin:null,...hairDefaults})
 function suggest(p){
  const {area,skin,bodySkin,goal,gentle}=p,lists=[[],[]],extra=goal===1
  // when: 0 manhã, 1 noite, 2 os dois.
@@ -23,6 +23,7 @@ function suggest(p){
  }
  if(hasHair(area))lists[p.washAt].push(...hairPlan(p))
  if(hasBeard(area))beardPlan(p).forEach(s=>add(...s))
+ if(hasBack(area))backPlan(p).forEach(s=>add(...s))
  return lists
 }
 // Nomes que o app já sugeriu, nesta versão e nas anteriores. É assim que ele reconhece uma sugestão sem marca.
@@ -35,6 +36,7 @@ function isSuggestion(p){
   for(const goal of [0,1])for(const gentle of [false,true])for(let n=0;n<6;n++)all({...blank(),area:2,skin:n,bodySkin:n,goal,gentle})
   for(let hair=0;hair<5;hair++)for(let scalp=0;scalp<5;scalp++)for(const strands of [[],[0]])all({...blank(),area:3,hair,scalp,strands,washDays:[0,2,4]})
   beardTypes.forEach((_,beard)=>all({...blank(),area:7,beard}))
+  for(const gentle of [false,true])backTypes.forEach((_,backSkin)=>all({...blank(),area:15,backSkin,gentle}))
  }
  return suggested.has(p.name)
 }

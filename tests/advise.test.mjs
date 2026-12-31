@@ -11,7 +11,7 @@ const context = vm.createContext({
   state: {profile: null, products: [], plan: [[], []]},
   pictures: {}, photoOk: () => false,
 })
-const code = ['base', 'art', 'catalog', 'picker', 'hair', 'beard', 'skin', 'suggest', 'facts', 'advise'].map(f => readFileSync(new URL(`../public/${f}.js`, import.meta.url), 'utf8'))
+const code = ['base', 'art', 'catalog', 'picker', 'hair', 'beard', 'back', 'skin', 'suggest', 'facts', 'advise'].map(f => readFileSync(new URL(`../public/${f}.js`, import.meta.url), 'utf8'))
 const {advice, suggest, stepOf, plain, blank} = vm.runInContext(code.join('\n;') + ';({advice,suggest,stepOf,plain,blank})', context)
 
 const profiles = []

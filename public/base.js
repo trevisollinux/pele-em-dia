@@ -18,7 +18,7 @@ function joinList(list){return list.length<2?list.join(''):list.slice(0,-1).join
 const plural=(n,one,many)=>n+' '+(n===1?one:many)
 
 // Etapas, na ordem numérica usada pelo catálogo: nome gravado, nome curto, chamada da rotina,
-// posição na lista (cabelo, corpo, barba e rosto, como no banho), períodos habituais e como usar.
+// posição na lista (cabelo, corpo, costas, barba e rosto, como no banho), períodos habituais e como usar.
 const steps=[
  ['Limpeza facial','Limpeza','Lave o rosto',10,[1,1],'Espalhe com as pontas dos dedos, enxágue e seque sem esfregar.'],
  ['Sérum','Sérum','Passe o sérum',13,[1,1],'Passe antes do hidratante, com a pele limpa.'],
@@ -41,11 +41,15 @@ const steps=[
  ['Barbear','Creme de barbear','Faça a barba',10.3,[1,0],'Molhe bem a pele, espalhe o creme e passe a lâmina no sentido do pelo. Enxágue a lâmina a cada passada.'],
  ['Pós-barba','Pós-barba','Passe o pós-barba',10.6,[1,0],'Passe depois de enxaguar e secar, sem esfregar.'],
  ['Óleo de barba','Óleo de barba','Passe o óleo na barba',16.3,[0,1],'Aqueça poucas gotas nas mãos e espalhe da pele para as pontas.'],
- ['Bálsamo de barba','Bálsamo de barba','Passe o bálsamo na barba',16.5,[1,0],'Espalhe pouco produto nos fios, depois do protetor solar.']]
+ ['Bálsamo de barba','Bálsamo de barba','Passe o bálsamo na barba',16.5,[1,0],'Espalhe pouco produto nos fios, depois do protetor solar.'],
+ ['Limpeza das costas','Sabonete das costas','Lave as costas',5.5,[0,1],'No fim do banho, depois de tirar o condicionador, lave com as mãos, sem esfregar.'],
+ ['Tratamento das costas','Tratamento das costas','Trate as costas',17.5,[0,1],'Siga o rótulo ou a orientação do seu dermatologista.'],
+ ['Hidratação das costas','Hidratante das costas','Hidrate as costas',18.5,[0,1],'Passe com a pele ainda úmida. Se não alcançar, use um aplicador de creme com cabo.']]
 const stepTypes=steps.map(s=>s[0]),stepOf=p=>Math.max(0,stepTypes.indexOf(p.step))
 const byOrder=(a,b)=>steps[stepOf(a)][3]-steps[stepOf(b)][3]
-const places=['Rosto','Corpo','Cabelo','Barba'],areaOf=n=>n>16?'Barba':n>10?'Cabelo':[4,5,6].includes(n)?'Corpo':'Rosto'
-// No perfil, a área é a soma do que a pessoa cuida (rosto 1, corpo 2, cabelo 4, barba 8) menos 1.
+// `places` segue a ordem gravada no perfil, e `shelf`, a das telas.
+const places=['Rosto','Corpo','Cabelo','Barba','Costas'],shelf=['Rosto','Corpo','Costas','Cabelo','Barba'],areaOf=n=>n>21?'Costas':n>16?'Barba':n>10?'Cabelo':[4,5,6].includes(n)?'Corpo':'Rosto'
+// No perfil, a área é a soma do que a pessoa cuida (rosto 1, corpo 2, cabelo 4, barba 8, costas 16) menos 1.
 const hasPlace=(a,n)=>a!=null&&!!(a+1&1<<n)
-const hasFace=a=>a==null||hasPlace(a,0),hasBody=a=>hasPlace(a,1),hasHair=a=>hasPlace(a,2),hasBeard=a=>hasPlace(a,3)
+const hasFace=a=>a==null||hasPlace(a,0),hasBody=a=>hasPlace(a,1),hasHair=a=>hasPlace(a,2),hasBeard=a=>hasPlace(a,3),hasBack=a=>hasPlace(a,4)
 const withPlace=(a,n)=>((a==null?1:a+1)|1<<n)-1

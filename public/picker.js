@@ -1,6 +1,6 @@
 // Catálogo e busca de produtos.
 const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
-const synonyms=['cleanser lavar','serum ampoule','hidratante creme','protetor solar filtro sunscreen fps','sabonete corporal banho','hidratante creme corporal','protetor solar filtro corporal','cuidado','toner tonico','olhos eye','mascara mask','lavar cabelo xampu','cabelo creme rinse','cabelo tratamento hidratacao nutricao reconstrucao','cabelo leave in creme pentear','cabelo oil','cabelo ampola serum tonico','lavar beard shampoo wash','barbear shaving espuma gel','aftershave locao balm','beard oil','beard balm pomada']
+const synonyms=['cleanser lavar','serum ampoule','hidratante creme','protetor solar filtro sunscreen fps','sabonete corporal banho','hidratante creme corporal','protetor solar filtro corporal','cuidado','toner tonico','olhos eye','mascara mask','lavar cabelo xampu','cabelo creme rinse','cabelo tratamento hidratacao nutricao reconstrucao','cabelo leave in creme pentear','cabelo oil','cabelo ampola serum tonico','lavar beard shampoo wash','barbear shaving espuma gel','aftershave locao balm','beard oil','beard balm pomada','sabonete banho back','acne espinha back','hidratante creme back']
 const catalog=brands.flatMap(group=>Object.entries(group).flatMap(([brand,rows])=>rows.map(row=>{
  const step=parseInt(row[0],36),img=parseInt(row[1],36),name=row.slice(2),area=areaOf(step)
  return {brand,area,step,img,name,terms:[brand,name,area,synonyms[step]].map(clean).join(' ')}
@@ -16,11 +16,13 @@ function openPicker(id='',photo='',note='',start=''){
 const shootButtons=(id='',more='')=>`<button class="main" data-act="photo" data-id="${id}">${ic('camera',22)}Fotografar</button>${more}<button class="quiet" data-act="photo" data-f="album" data-id="${id}">Escolher uma foto</button>`
 // Antes de existir a parte da barba, os produtos dela entravam como Outro cuidado. Trocar um deles leva à etapa certa.
 const fromOther=(old,p)=>stepOf(old)===7&&p.area==='Barba'
+// O catálogo não tem produtos só para as costas: valem os do corpo e os do rosto.
+const forBack=(old,p)=>old.area==='Costas'&&(p.area==='Corpo'||p.area==='Rosto')
 function showFound(){
  const terms=query.trim().split(/\s+/).map(clean).filter(Boolean),old=find(swapping),text=query.trim()
- found=terms.length?catalog.filter(p=>(!old||p.area===old.area||fromOther(old,p))&&terms.every(t=>p.terms.includes(t))):[]
+ found=terms.length?catalog.filter(p=>(!old||p.area===old.area||fromOther(old,p)||forBack(old,p))&&terms.every(t=>p.terms.includes(t))):[]
  // Ao trocar, os produtos da mesma etapa aparecem primeiro.
- if(old)found.sort((a,b)=>(stepTypes[b.step]===old.step)-(stepTypes[a.step]===old.step))
+ if(old){const step=backAs[stepOf(old)]??stepOf(old);found.sort((a,b)=>(b.step===step)-(a.step===step))}
  if($('#shoot'))$('#shoot').hidden=!!text
  $('#found').innerHTML=found.slice(0,limit).map((p,n)=>`<li><button class="row" data-act="usePick" data-n="${n}">${bottle(p)}<span class="text"><b>${esc(p.name)}</b><small>${esc(p.brand)} · ${steps[p.step][1].toLowerCase()}</small></span></button></li>`).join('')
   +(found.length>limit?'<li><button class="quiet" data-act="moreFound">Mostrar mais</button></li>':'')
@@ -38,13 +40,14 @@ acts.useText=()=>{
  if(old)return useProduct({brand:'',name,step:stepOf(old),img:old.img})
  // Sem catálogo, só falta saber para que serve.
  const list=a=>steps.map((s,n)=>areaOf(n)===a?`<button class="chip" data-act="useKind" data-n="${n}">${s[1]}</button>`:'').join('')
- query=name;pop('Para que serve?',`<p>${esc(name)}</p>${places.map(a=>`<h3>${a}</h3><div class="chips">${list(a)}</div>`).join('')}`)
+ query=name;pop('Para que serve?',`<p>${esc(name)}</p>${shelf.map(a=>`<h3>${a}</h3><div class="chips">${list(a)}</div>`).join('')}`)
 }
 // Ilustração de cada etapa para o que não vem do catálogo.
-const drawingOf=[0,1,2,3,12,8,3,6,6,5,5,9,6,10,8,7,1,9,3,6,7,10]
+const drawingOf=[0,1,2,3,12,8,3,6,6,5,5,9,6,10,8,7,1,9,3,6,7,10,12,1,8]
 acts.useKind=({n})=>useProduct({brand:'',name:query,step:n,img:drawingOf[n]})
 function useProduct(pick){
- const {brand,name,step,img,photo=carried}=pick,old=find(swapping),ask=!!photo&&!!packOf(pick)
+ // O que ela escolhe para as costas fica nas costas, mesmo sendo do corpo ou do rosto no catálogo.
+ const {brand,name,img,photo=carried}=pick,old=find(swapping),step=old?.area==='Costas'?stepOf(old):pick.step,ask=!!photo&&!!packOf(pick)
  if(old){
   const item=itemOf({brand,name,step,img,photo:ask?'':photo})
   // Na mesma etapa, ele entra no lugar do anterior, com os mesmos horários e dias. A validade recomeça.
@@ -63,10 +66,12 @@ function addProduct({photo,...pick}){
 }
 let chosen
 const turnOf=({name,step})=>step===13?maskTurn(name):''
-const exampleFor=pick=>state.products.find(p=>isExample(p)&&slotOf(p)===slotOf({step:stepTypes[pick.step],turn:turnOf(pick)})&&state.plan.flat().includes(p.id))
+const exampleAt=(step,turn='')=>state.products.find(p=>isExample(p)&&slotOf(p)===slotOf({step:stepTypes[step],turn})&&state.plan.flat().includes(p.id))
+// Sem exemplo no corpo, um produto do corpo pode ser o das costas.
+const exampleFor=pick=>exampleAt(pick.step,turnOf(pick))||exampleAt(backStepFor(pick.step)||pick.step,turnOf(pick))
 function drawInstead(guess){
  const row=(p,text)=>`<li><div class="row">${bottle(p)}<span class="text"><b>${esc(p.name)}</b><small>${text}</small></span></div></li>`
- pop('No lugar ou junto?',`<p>A sua rotina já tem um exemplo dessa etapa.</p><ul class="list">${row({...chosen,photo:'',area:areaOf(chosen.step)},esc(chosen.brand||'O seu produto'))}${row(guess,'Exemplo do app')}</ul>
+ pop('No lugar ou junto?',`<p>A sua rotina já tem um exemplo dessa etapa.</p><ul class="list">${row({...chosen,photo:'',area:areaOf(chosen.step)},esc(chosen.brand||'O seu produto'))}${row(guess,guess.area==='Costas'?'Exemplo do app para as costas':'Exemplo do app')}</ul>
  <button class="main" data-act="putInstead" data-id="${guess.id}">Usar no lugar do exemplo</button><button class="main soft" data-act="putBeside">Usar os dois</button>`)
 }
 acts.putInstead=({id})=>{swapping=id;useProduct(chosen);if(!modal.open)openItem(id)}
@@ -107,7 +112,7 @@ acts.include=({n})=>{
  joinAt=n
  const kinds=a=>steps.map((s,k)=>areaOf(k)===a&&k!==7?chip(s[1],'addKind',false,{n:k}):'').join('')
  const spare=state.products.filter(p=>!state.plan[n].includes(p.id)&&!p.turn&&!(washes(p.id)&&state.plan[1-n].includes(p.id))).sort(byOrder)
- pop(joinTitle(),`${places.map(a=>`<h3>${a}</h3><div class="chips">${kinds(a)}${a==='Rosto'?chip('Outro cuidado','addOther',false,{},'plus'):''}</div>`).join('')}
+ pop(joinTitle(),`${shelf.map(a=>`<h3>${a}</h3><div class="chips">${kinds(a)}${a==='Rosto'?chip('Outro cuidado','addOther',false,{},'plus'):''}</div>`).join('')}
  ${spare.length?`<h3>Você já tem</h3><ul class="list">${spare.map(p=>`<li><button class="row" data-act="addSpare" data-id="${p.id}">${bottle(p)}<span class="text"><b>${esc(p.name)}</b><small>${p.brand?esc(p.brand)+' · ':''}${state.plan[1-n].includes(p.id)?(n?'só de manhã':'só à noite'):'fora da rotina'}</small></span>${ic('plus',22)}</button></li>`).join('')}</ul>`:''}
  <button class="main" data-act="photo">${ic('camera',22)}Achar pela foto</button><button class="main soft" data-act="adding">Procurar pelo nome</button>`)
 }

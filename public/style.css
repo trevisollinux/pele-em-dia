@@ -65,6 +65,8 @@ header+.card{margin-top:20px}.card+.card,.chips+.card,.pad+.card{margin-top:14px
 .start header+.card{margin-top:18px}
 .start .pair{margin-top:6px}
 .start [aria-expanded=true]>svg{transform:rotate(180deg)}
+/* Em tela baixa, as cinco partes e os botões cabem sem rolar. */
+@media(max-height:50em){.start #float{translate:0 -52px}.start .brand{margin-bottom:12px}.start header+.card{margin-top:12px}.start [data-act=introOpen]{min-height:60px;padding:5px 0}.start [data-act=introOpen] .bottle{height:48px}.start main>.main{margin-top:12px}.start .pair{margin-top:0}}
 .done{width:42px;flex:none}
 .types{background:var(--field);border-radius:18px;padding:0 14px;margin-bottom:14px}
 .types .row{min-height:58px;padding:7px 0}
@@ -268,7 +270,7 @@ nav button{min-height:min(72px,21vh);font-size:.98rem}
 .products .list{display:grid;grid-template-columns:1fr 1fr;column-gap:34px}
 .products .list li:nth-child(2){border-top:0}
 .ways{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
-.skin main,.hair main,.beard main{max-width:900px}
+.skin main,.hair main,.beard main,.backSkin main{max-width:900px}
 .start main{max-width:580px;padding-inline:26px}
 .start header+.card{margin-top:26px}
 dialog{margin:auto;border-radius:28px;max-height:86vh;padding-bottom:26px}
