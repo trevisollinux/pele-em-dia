@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pele
+  namespace: pele
+spec:
+  replicas: 1
+  # A versão anterior só sai do ar quando a nova responde.
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: pele
+  template:
+    metadata:
+      labels:
+        app: pele
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ghcr.io/trevisollinux/pele-em-dia
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: PUBLIC_URL
+              value: https://pele.unusual-apps.com
+            # O diário de quem entrou por aqui muda com um toque. Tire quando ninguém mais usar.
+            - name: OLD_URL
+              value: https://pele.lombada.app
+          envFrom:
+            - secretRef:
+                name: pele-app
+          resources:
+            requests:
+              cpu: 20m
+              memory: 300Mi
+            # A leitura de um rótulo ocupa um núcleo por alguns segundos, e a VM só tem um.
+            # O limite deixa uma parte para o Lombada.
+            limits:
+              cpu: 700m
+              memory: 900Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: fotos
+              mountPath: /app/public/arte/produtos
+              readOnly: true
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+      volumes:
+        # Fotos oficiais das marcas, copiadas de data/fotos para /var/lib/pele-fotos, no servidor.
+        - name: fotos
+          persistentVolumeClaim:
+            claimName: pele-fotos
+            readOnly: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pele
+  namespace: pele
+spec:
+  selector:
+    app: pele
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

@@ -135,3 +135,7 @@ def test_pacote_da_mudanca(monkeypatch):
     assert client.post("/api/move", content=b" " * (server.MAX_BODY + 1)).status_code == 413
     monkeypatch.setattr(server, "OLD_URL", "")
     assert client.post("/api/move", content=b"x").status_code == 404
+
+
+def test_healthz_informa_a_versao():
+    assert visitor().get("/healthz").json() == {"ok": True, "version": server.VERSION}
