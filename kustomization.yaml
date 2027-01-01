@@ -1,0 +1,11 @@
+# O que roda no servidor. O Argo CD lê estes arquivos na branch producao, onde o publicar.yml
+# troca "main" pelo commit que vai ao ar. Namespace, volumes e permissões ficam no unusual-kube.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pele
+resources:
+  - app.yaml
+  - copia.yaml
+images:
+  - name: ghcr.io/trevisollinux/pele-em-dia
+    newTag: de36eba3409b5169e30a977799ee94ff895dfb0a
