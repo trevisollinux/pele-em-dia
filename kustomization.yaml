@@ -8,4 +8,4 @@ resources:
   - copia.yaml
 images:
   - name: ghcr.io/trevisollinux/pele-em-dia
-    newTag: de36eba3409b5169e30a977799ee94ff895dfb0a
+    newTag: 2c15fa0ab1c3b21573e844cb8bb4571d00becb49
