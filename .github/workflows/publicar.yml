@@ -1,0 +1,107 @@
+# Põe uma versão no ar: grava o commit na branch producao, que o Argo CD do servidor acompanha.
+# O server.yml chama depois de cada PR mergeado. Push direto na main fica só na prévia.
+# À mão, em Actions → Publicar no servidor, serve para publicar a main ou voltar a um commit anterior.
+name: Publicar no servidor
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: Commit da main (vazio = o mais novo)
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: producao
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PEDIDO: ${{ inputs.versao }}
+      IMAGEM: ghcr.io/trevisollinux/pele-em-dia
+      SITE: https://pele.unusual-apps.com
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/checkout@v7
+        with:
+          ref: producao
+          path: producao
+
+      - name: Escolher a versão
+        id: escolha
+        run: |
+          atual=$(sed -n 's/^ *newTag: *//p' producao/kustomization.yaml)
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            v=$GITHUB_SHA
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50" \
+              | jq -r --arg v "$v" '[.[] | select(.merged_at and .merge_commit_sha == $v) | .number][0] // empty')
+            if [ -z "$pr" ]; then
+              echo "::notice::Push direto na main, sem PR: fica só na prévia."; exit 0
+            fi
+            if [ "$v" != "$atual" ] && git merge-base --is-ancestor "$v" "$atual"; then
+              echo "::notice::Já há uma versão mais nova no ar."; exit 0
+            fi
+            motivo="PR #$pr"
+          else
+            v=$(git rev-parse --verify --quiet "${PEDIDO:-origin/main}^{commit}") || { echo "::error::Não achei o commit $PEDIDO."; exit 1; }
+            motivo="à mão, por $GITHUB_ACTOR"
+          fi
+          git merge-base --is-ancestor "$v" origin/main || { echo "::error::$v não está na main."; exit 1; }
+          git cat-file -e "$v:deploy/kustomization.yaml" 2>/dev/null || { echo "::error::$v é anterior à publicação automática."; exit 1; }
+          docker buildx imagetools inspect "$IMAGEM:$v" > /dev/null || { echo "::error::Não há imagem de $v."; exit 1; }
+          { echo "versao=$v"; echo "motivo=$motivo"; } >> "$GITHUB_OUTPUT"
+
+      - name: Gravar na branch producao
+        if: steps.escolha.outputs.versao
+        id: gravar
+        env:
+          V: ${{ steps.escolha.outputs.versao }}
+          MOTIVO: ${{ steps.escolha.outputs.motivo }}
+        run: |
+          git -C producao rm -rq .
+          git archive "$V" deploy | tar -x --strip-components=1 -C producao
+          sed -i "s/^\( *newTag:\).*/\1 $V/" producao/kustomization.yaml
+          grep -q "newTag: $V" producao/kustomization.yaml
+          cd producao
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then echo "Essa versão já estava na producao."; exit 0; fi
+          git commit -qm "Publicar ${V:0:7} ($MOTIVO)"
+          git push -q origin HEAD:producao
+          echo "mudou=sim" >> "$GITHUB_OUTPUT"
+
+      - name: Esperar a versão entrar no ar
+        if: steps.escolha.outputs.versao
+        env:
+          V: ${{ steps.escolha.outputs.versao }}
+          MUDOU: ${{ steps.gravar.outputs.mudou }}
+        run: |
+          limite=$((SECONDS + 720))
+          while [ $SECONDS -lt $limite ]; do
+            no_ar=$(curl -fsS -m 10 "$SITE/healthz" 2>/dev/null | jq -r '.version // empty' 2>/dev/null || true)
+            if [ "$no_ar" = "$V" ] && curl -fsS -m 10 -o /dev/null "$SITE/readyz"; then
+              echo "::notice::No ar: ${V:0:7}, em $SITE"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::${V:0:7} não entrou no ar em 12 minutos. A versão anterior continua atendendo."
+          if [ -n "$MUDOU" ]; then
+            cd producao
+            git revert --no-edit HEAD
+            git push -q origin HEAD:producao
+            echo "A branch producao voltou para a versão anterior."
+          fi
+          exit 1

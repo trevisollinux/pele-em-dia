@@ -50,5 +50,13 @@ jobs:
           context: .
           push: true
           provenance: false
+          build-args: APP_VERSION=${{ github.sha }}
           tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+  publicar:
+    needs: image
+    permissions:
+      contents: write
+      pull-requests: read
+    uses: ./.github/workflows/publicar.yml

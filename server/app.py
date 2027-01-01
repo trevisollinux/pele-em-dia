@@ -33,6 +33,7 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
 CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "").strip()
 AMAZON_TAG = os.getenv("AMAZON_TAG", "").strip()
+VERSION = os.getenv("APP_VERSION", "local")
 # Mude a versão quando a política de privacidade passar a pedir um novo consentimento.
 CONSENT_VERSION = "2026-12"
 MAX_BODY = 2 * 1024 * 1024
@@ -336,7 +337,8 @@ def read_photo(request: Request, user: dict | None = Depends(current_user), body
 # ─── operação e páginas ───
 @app.get("/healthz")
 def healthz():
-    return {"ok": True}
+    # O publicar.yml compara a versão para saber se a nova já está no ar.
+    return {"ok": True, "version": VERSION}
 
 
 @app.get("/readyz")
